@@ -75,6 +75,60 @@ AESTHETICS = {
     }
 }
 
+def score_aesthetic(item, target_aesthetic):
+    profile = AESTHETICS[target_aesthetic]
+
+    item_colours = item.get("colour", [])
+    item_aesthetics = item.get("aesthetic", [])
+
+    colour_score = (
+        len(set(item_colours) & set(profile["colours"]))
+        / max(len(item_colours), 1)
+    )
+
+    aesthetic_score = (
+        1 if target_aesthetic in item_aesthetics else 0
+    )
+
+    features = " ".join(
+        item.get("material", []) + [
+            item.get("pattern", ""),
+            item.get("silhouette", ""),
+            item.get("subtype", ""),
+            item.get("name", "")
+        ]
+    ).lower()
+
+    feature_score = (
+        sum(
+            feature.lower() in features
+            for feature in profile["features"]
+        ) / len(profile["features"])
+    )
+
+    return round(
+        (colour_score * 0.25 +
+         aesthetic_score * 0.40 +
+         feature_score * 0.35) * 100, 1
+    )
+
+def score_outfit(outfit, target_aesthetic, occasion):
+    aesthetic_score = sum(
+        score_aesthetic(item, target_aesthetic)
+        for item in outfit
+    ) / len(outfit)
+
+    occasion_score = sum(
+        item.get("style") in [occasion, "Versatile"]
+        for item in outfit
+    ) / len(outfit) * 100
+
+    final_score = (
+        aesthetic_score * 0.70 +
+        occasion_score * 0.30
+    )
+
+    return round(final_score, 1)
 
 def load_wardrobe():
     if DATA_FILE.exists():
