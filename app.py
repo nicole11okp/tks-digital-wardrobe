@@ -16,6 +16,65 @@ DATA_FILE = Path("wardrobe.json")
 IMAGE_FOLDER = Path("wardrobe_images")
 IMAGE_FOLDER.mkdir(exist_ok=True)
 
+AESTHETICS = {
+    "Y2K": {
+        "colours": ["Pink", "Silver", "Blue", "White"],
+        "features": ["Low-rise", "Denim", "Metallic", "Cropped"]
+    },
+    "Model Off-Duty": {
+        "colours": ["Black", "White", "Blue", "Grey"],
+        "features": ["Leather", "Denim", "Relaxed", "Basic"]
+    },
+    "Quiet Luxury": {
+        "colours": ["Cream", "Beige", "Navy", "Brown"],
+        "features": ["Tailored", "Cashmere", "Minimal", "Structured"]
+    },
+    "Preppy": {
+        "colours": ["Navy", "White", "Burgundy", "Green"],
+        "features": ["Pleated", "Collared", "Plaid", "Knitted"]
+    },
+    "Streetwear": {
+        "colours": ["Black", "Grey", "White", "Red"],
+        "features": ["Oversized", "Graphic", "Baggy", "Cargo"]
+    },
+    "Romantic Vintage": {
+        "colours": ["Pink", "Cream", "Burgundy", "White"],
+        "features": ["Lace", "Floral", "Ruffles", "Bows"]
+    },
+    "Boho Chic": {
+        "colours": ["Brown", "Cream", "Orange", "Green"],
+        "features": ["Crochet", "Fringe", "Flowy", "Suede"]
+    },
+    "Clean Girl": {
+        "colours": ["White", "Cream", "Beige", "Grey"],
+        "features": ["Basic", "Minimal", "Fitted", "Linen"]
+    },
+    "90s Vintage": {
+        "colours": ["Blue", "Black", "Brown", "White"],
+        "features": ["Denim", "Slip", "Leather", "Straight-leg"]
+    },
+    "Indie Sleaze": {
+        "colours": ["Black", "Silver", "Grey", "Red"],
+        "features": ["Distressed", "Metallic", "Leather", "Graphic"]
+    },
+    "Alternative": {
+        "colours": ["Black", "Purple", "Red", "Grey"],
+        "features": ["Mesh", "Studded", "Plaid", "Distressed"]
+    },
+    "Business Casual": {
+        "colours": ["Navy", "Black", "White", "Beige"],
+        "features": ["Tailored", "Collared", "Structured", "Pleated"]
+    },
+    "Old Money": {
+        "colours": ["Cream", "Navy", "White", "Green"],
+        "features": ["Polo", "Knitted", "Tailored", "Linen"]
+    },
+    "Sporty Chic": {
+        "colours": ["White", "Black", "Grey", "Navy"],
+        "features": ["Athletic", "Relaxed", "Jersey", "Fitted"]
+    }
+}
+
 
 def load_wardrobe():
     if DATA_FILE.exists():
