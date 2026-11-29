@@ -147,7 +147,18 @@ if "wardrobe" not in st.session_state:
 st.title("RE:STYLE")
 st.write("Shop your closet, not the trend cycle.")
 
+
+
 st.header("Add Clothing")
+
+clothing_image = st.file_uploader(
+    "Upload a photo of your clothing item",
+    type=["jpg", "jpeg", "png"]
+)
+
+if clothing_image is not None:
+    st.image(clothing_image, width=250)
+
 
 clothing_name = st.text_input("Name your clothing item")
 
@@ -233,13 +244,6 @@ formality = st.selectbox(
     ]
 )
 
-clothing_image = st.file_uploader(
-    "Upload a photo of your clothing item",
-    type=["jpg", "jpeg", "png"]
-)
-
-if clothing_image is not None:
-    st.image(clothing_image, width=250)
 
 if st.button("Add to Wardrobe"):
     if clothing_name.strip() and clothing_image is not None:
