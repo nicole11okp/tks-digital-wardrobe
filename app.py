@@ -288,67 +288,68 @@ else:
 
 st.divider()
 st.header("Your Personal Stylist")
-st.write("Generate an outfit using clothes from your wardrobe.")
+st.write("Discover three curated looks from your own wardrobe.")
 
+target_aesthetic = st.selectbox(
+    "Choose your aesthetic",
+    list(AESTHETICS.keys())
+)
 
 occasion = st.selectbox(
     "What are you dressing for?",
     ["Casual", "School", "Going Out", "Dressy"]
 )
 
+if st.button("Curate My Looks"):
 
-if st.button("Generate My Outfit"):
+    wardrobe = st.session_state.wardrobe
 
-    style_tips = {
-        "Casual": "A relaxed, everyday outfit.",
-        "School": "A comfortable, school-appropriate outfit.",
-        "Going Out": "A fun outfit for going out.",
-        "Dressy": "A more polished, dressed-up outfit."
-    }
+    tops = [i for i in wardrobe if i["category"] == "Tops"]
+    bottoms = [i for i in wardrobe if i["category"] == "Bottoms"]
+    shoes = [i for i in wardrobe if i["category"] == "Shoes"]
+    dresses = [i for i in wardrobe if i["category"] == "Dresses"]
+    sets = [i for i in wardrobe if i["category"] == "Matching Sets"]
 
-    st.info(style_tips[occasion])
-    def match_style(items):
-        matching = [
-            item for item in items
-            if item.get("style") in [occasion, "Versatile"]
-        ]
-        return matching if matching else items
+    outfits = []
 
-    tops = [
-        item for item in st.session_state.wardrobe
-        if item["category"] == "Tops"
-    ]
+    outfits.extend(product(tops, bottoms, shoes))
+    outfits.extend(product(dresses, shoes))
+    outfits.extend(product(sets, shoes))
 
-    bottoms = [
-        item for item in st.session_state.wardrobe
-        if item["category"] == "Bottoms"
-    ]
+    if outfits:
+        ranked_outfits = sorted(
+            outfits,
+            key=lambda outfit: score_outfit(
+                outfit, target_aesthetic, occasion
+            ),
+            reverse=True
+        )
 
-    shoes = [
-        item for item in st.session_state.wardrobe
-        if item["category"] == "Shoes"
-    ]
+        st.subheader("Your Curated Lookbook")
 
-    tops = match_style(tops)
-    bottoms = match_style(bottoms)
-    shoes = match_style(shoes)
+        for rank, outfit in enumerate(ranked_outfits[:3], start=1):
 
-    if tops and bottoms and shoes:
-        outfit = [
-            random.choice(tops),
-            random.choice(bottoms),
-            random.choice(shoes)
-        ]
+            score = score_outfit(
+                outfit, target_aesthetic, occasion
+            )
 
-        st.subheader("Your Outfit")
+            st.markdown(f"### LOOK 0{rank}")
+            st.write(f"Aesthetic: {target_aesthetic}")
+            st.write(f"Styling match: {score}%")
+            st.progress(score / 100)
 
-        outfit_columns = st.columns(3)
+            columns = st.columns(len(outfit))
 
-        for index, item in enumerate(outfit):
-            with outfit_columns[index]:
-                st.image(item["image"], width="stretch")
-                st.write(item["name"])
+            for index, item in enumerate(outfit):
+                with columns[index]:
+                    st.image(item["image"], width="stretch")
+                    st.write(item["name"])
+                    st.caption(item["category"])
+
+            st.divider()
+
     else:
         st.warning(
-            "Add at least one top, bottom, and pair of shoes!"
+            "Add a top, bottom and shoes, or a dress "
+            "or matching set with shoes."
         )
