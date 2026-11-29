@@ -2,10 +2,15 @@
 import streamlit as st
 import json
 import random
+from itertools import product
 import uuid
 from pathlib import Path
 
-st.set_page_config(page_title="My Digital Wardrobe", page_icon="👗")
+st.set_page_config(
+    page_title="RE:STYLE",
+    page_icon="👠",
+    layout="wide"
+)
 
 DATA_FILE = Path("wardrobe.json")
 IMAGE_FOLDER = Path("wardrobe_images")
@@ -26,8 +31,8 @@ if "wardrobe" not in st.session_state:
     st.session_state.wardrobe = []
 
 
-st.title("My Digital Wardrobe")
-st.write("Organize your clothes and create outfits from what you own.")
+st.title("RE:STYLE")
+st.write("Shop your closet, not the trend cycle.")
 
 st.header("Add Clothing")
 
@@ -35,7 +40,17 @@ clothing_name = st.text_input("Name your clothing item")
 
 category = st.selectbox(
     "Clothing category",
-    ["Tops", "Bottoms", "Shoes", "Outerwear", "Accessories"]
+    [
+        "Tops",
+        "Bottoms",
+        "Dresses",
+        "Outerwear",
+        "Shoes",
+        "Bags",
+        "Jewellery",
+        "Accessories",
+        "Matching Sets"
+    ]
 )
 
 
@@ -44,6 +59,66 @@ style = st.selectbox(
     ["Casual", "School", "Going Out", "Dressy", "Versatile"]
 )
 
+colour = st.multiselect(
+    "Clothing colours",
+    [
+        "Black", "White", "Grey", "Cream", "Beige",
+        "Brown", "Navy", "Blue", "Pink", "Red",
+        "Burgundy", "Orange", "Yellow", "Green",
+        "Purple", "Silver", "Gold"
+    ]
+)
+
+pattern = st.selectbox(
+    "Pattern",
+    [
+        "Solid", "Striped", "Plaid", "Floral",
+        "Graphic", "Polka Dot", "Animal Print",
+        "Abstract", "Other"
+    ]
+)
+
+material = st.multiselect(
+    "Material",
+    [
+        "Cotton", "Denim", "Leather", "Linen",
+        "Silk", "Satin", "Wool", "Cashmere",
+        "Polyester", "Suede", "Lace", "Mesh",
+        "Velvet", "Other", "Unknown"
+    ]
+)
+
+silhouette = st.selectbox(
+    "Silhouette",
+    [
+        "Fitted", "Relaxed", "Oversized",
+        "Structured", "Flowy", "Other",
+        "Not Applicable"
+    ]
+)
+
+subtype = st.text_input(
+    "Garment subtype",
+    placeholder="e.g. Baby tee, maxi skirt, loafers"
+)
+
+aesthetic = st.multiselect(
+    "Associated aesthetics",
+    list(AESTHETICS.keys())
+)
+
+season = st.multiselect(
+    "Suitable seasons",
+    ["Spring", "Summer", "Fall", "Winter", "All Seasons"]
+)
+
+formality = st.selectbox(
+    "Formality",
+    [
+        "Very Casual", "Casual", "Smart Casual",
+        "Semi-Formal", "Formal"
+    ]
+)
 
 clothing_image = st.file_uploader(
     "Upload a photo of your clothing item",
@@ -61,9 +136,16 @@ if st.button("Add to Wardrobe"):
             "name": clothing_name.strip(),
             "category": category,
             "style": style,
+            "colour": colour,
+            "pattern": pattern,
+            "material": material,
+            "silhouette": silhouette,
+            "subtype": subtype,
+            "aesthetic": aesthetic,
+            "season": season,
+            "formality": formality,
             "image": image_data
         }
-
         st.session_state.wardrobe.append(item)
         save_wardrobe()
 
