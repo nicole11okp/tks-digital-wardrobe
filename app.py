@@ -75,6 +75,71 @@ AESTHETICS = {
     }
 }
 
+
+NEUTRAL_COLOURS = {
+    "Black", "White", "Grey", "Cream",
+    "Beige", "Brown", "Navy", "Silver", "Gold"
+}
+
+COLOUR_FAMILIES = [
+    {"Pink", "Red", "Burgundy"},
+    {"Blue", "Navy"},
+    {"Cream", "Beige", "Brown"},
+    {"Black", "Grey", "White"}
+]
+
+COMPLEMENTARY_COLOURS = [
+    {"Blue", "Orange"},
+    {"Red", "Green"},
+    {"Purple", "Yellow"},
+    {"Pink", "Green"}
+]
+
+ANALOGOUS_COLOURS = [
+    {"Red", "Orange", "Yellow"},
+    {"Yellow", "Green"},
+    {"Green", "Blue"},
+    {"Blue", "Purple"},
+    {"Purple", "Pink", "Red"}
+]
+
+def score_colour_compatibility(outfit):
+    colours = set()
+
+    for item in outfit:
+        colours.update(item.get("colour", []))
+
+    if not colours:
+        return 50
+
+    accent_colours = colours - NEUTRAL_COLOURS
+
+    # Monochromatic coordination
+    if len(colours) == 1:
+        return 100
+
+    if any(colours <= family for family in COLOUR_FAMILIES):
+        return 100
+
+    # Neutral coordination
+    if not accent_colours:
+        return 95
+
+    # Statement colour
+    if len(accent_colours) == 1:
+        return 95
+
+    # Complementary coordination
+    if any(accent_colours == pair for pair in COMPLEMENTARY_COLOURS):
+        return 95
+
+    # Analogous coordination
+    if any(accent_colours <= group for group in ANALOGOUS_COLOURS):
+        return 90
+
+    # Experimental colour combinations
+    return 60
+
 def score_aesthetic(item, target_aesthetic):
     profile = AESTHETICS[target_aesthetic]
 
@@ -123,9 +188,12 @@ def score_outfit(outfit, target_aesthetic, occasion):
         for item in outfit
     ) / len(outfit) * 100
 
+        colour_score = score_colour_compatibility(outfit)
+
     final_score = (
-        aesthetic_score * 0.70 +
-        occasion_score * 0.30
+        aesthetic_score * 0.50 +
+        colour_score * 0.30 +
+        occasion_score * 0.20
     )
 
     return round(final_score, 1)
