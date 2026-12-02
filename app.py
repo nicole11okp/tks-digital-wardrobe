@@ -427,6 +427,54 @@ def enhance_outfit(outfit, wardrobe, target_aesthetic, occasion):
     return tuple(enhanced)
 
 
+def outfit_similarity(outfit_a, outfit_b):
+    items_a = {id(item) for item in outfit_a}
+    items_b = {id(item) for item in outfit_b}
+
+    shared_items = len(items_a & items_b)
+    total_items = len(items_a | items_b)
+
+    return shared_items / max(total_items, 1)
+
+
+def select_diverse_outfits(
+    ranked_outfits,
+    target_aesthetic,
+    occasion,
+    count=3
+):
+    remaining = list(ranked_outfits)
+    selected = []
+
+    while remaining and len(selected) < count:
+
+        def diversity_score(outfit):
+            quality = score_outfit(
+                outfit, target_aesthetic, occasion
+            )
+
+            if not selected:
+                return quality
+
+            similarity = max(
+                outfit_similarity(outfit, previous)
+                for previous in selected
+            )
+
+            return quality - similarity * 25
+
+        best_index = max(
+            range(len(remaining)),
+            key=lambda index: diversity_score(
+                remaining[index]
+            )
+        )
+
+        selected.append(remaining.pop(best_index))
+
+    return selected
+
+
 def load_wardrobe():
     if DATA_FILE.exists():
         return json.loads(DATA_FILE.read_text())
@@ -652,9 +700,15 @@ if st.button("Curate My Looks"):
             reverse=True
         )
 
+        diverse_outfits = select_diverse_outfits(
+            ranked_outfits,
+            target_aesthetic,
+            occasion
+        )
+        
         st.subheader("Your Curated Lookbook")
 
-        for rank, outfit in enumerate(ranked_outfits[:3], start=1):
+        for rank, outfit in enumerate(diverse_outfits, start=1):
 
             score = score_outfit(
                 outfit, target_aesthetic, occasion
