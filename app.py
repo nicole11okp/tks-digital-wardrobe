@@ -355,7 +355,18 @@ def score_outfit(outfit, target_aesthetic, occasion):
     return round(final_score, 1)
 
 
-def enhance_outfit(outfit, wardrobe, target_aesthetic, occasion):
+
+def enhance_outfit(
+    outfit,
+    wardrobe,
+    target_aesthetic,
+    occasion,
+    include_layering=True,
+    required_piece=None,
+    preferred_colours=None,
+    preferred_formality="Any"
+):
+
     enhanced = list(outfit)
 
     finishing_groups = [
@@ -386,6 +397,9 @@ def enhance_outfit(outfit, wardrobe, target_aesthetic, occasion):
 
     for group_index, candidates in enumerate(finishing_groups):
 
+        if not include_layering and group_index in [0, 1]:
+            continue
+        
         if group_index == 0:
             has_base = any(
                 item["category"] == "Tops"
@@ -398,9 +412,14 @@ def enhance_outfit(outfit, wardrobe, target_aesthetic, occasion):
             if not has_base:
                 continue
 
-        current_score = score_outfit(
-            enhanced, target_aesthetic, occasion
+        current_score = score_personalized_outfit(
+            enhanced,
+            target_aesthetic,
+            occasion,
+            preferred_colours or [],
+            preferred_formality
         )
+
 
         best_item = None
         best_score = current_score
@@ -411,11 +430,18 @@ def enhance_outfit(outfit, wardrobe, target_aesthetic, occasion):
 
             candidate_outfit = enhanced + [item]
 
-            candidate_score = score_outfit(
+            
+            candidate_score = score_personalized_outfit(
                 candidate_outfit,
                 target_aesthetic,
-                occasion
+                occasion,
+                preferred_colours or [],
+                preferred_formality
             )
+
+            if item is required_piece:
+                best_item = item
+                break
 
             if candidate_score > best_score:
                 best_item = item
@@ -437,21 +463,31 @@ def outfit_similarity(outfit_a, outfit_b):
     return shared_items / max(total_items, 1)
 
 
+
 def select_diverse_outfits(
     ranked_outfits,
     target_aesthetic,
     occasion,
-    count=3
+    count=3,
+    preferred_colours=None,
+    preferred_formality="Any"
 ):
+
     remaining = list(ranked_outfits)
     selected = []
 
     while remaining and len(selected) < count:
 
         def diversity_score(outfit):
-            quality = score_outfit(
-                outfit, target_aesthetic, occasion
+            
+            quality = score_personalized_outfit(
+                outfit,
+                target_aesthetic,
+                occasion,
+                preferred_colours or [],
+                preferred_formality
             )
+
 
             if not selected:
                 return quality
@@ -473,6 +509,81 @@ def select_diverse_outfits(
         selected.append(remaining.pop(best_index))
 
     return selected
+
+
+def matches_preferences(
+    item,
+    preferred_season,
+    excluded_colours
+):
+    item_colours = set(item.get("colour", []))
+    item_seasons = item.get("season", [])
+
+    if item_colours & set(excluded_colours):
+        return False
+
+    if preferred_season != "Any Season":
+        if (
+            item_seasons
+            and "All Seasons" not in item_seasons
+            and preferred_season not in item_seasons
+        ):
+            return False
+
+    return True
+
+
+def score_personalized_outfit(
+    outfit,
+    target_aesthetic,
+    occasion,
+    preferred_colours,
+    preferred_formality
+):
+    base_score = score_outfit(
+        outfit, target_aesthetic, occasion
+    )
+
+    scores = [base_score]
+    weights = [1.0]
+
+    if preferred_colours:
+        outfit_colours = set()
+
+        for item in outfit:
+            outfit_colours.update(item.get("colour", []))
+
+        colour_match = (
+            len(outfit_colours & set(preferred_colours))
+            / len(preferred_colours)
+        ) * 100
+
+        scores.append(colour_match)
+        weights.append(0.20)
+
+    if preferred_formality != "Any":
+        target_level = FORMALITY_LEVELS[preferred_formality]
+
+        formality_match = sum(
+            max(
+                0,
+                100 - abs(
+                    FORMALITY_LEVELS.get(
+                        item.get("formality"), 2
+                    ) - target_level
+                ) * 25
+            )
+            for item in outfit
+        ) / len(outfit)
+
+        scores.append(formality_match)
+        weights.append(0.20)
+
+    return round(
+        sum(s * w for s, w in zip(scores, weights))
+        / sum(weights),
+        1
+    )
 
 
 def load_wardrobe():
@@ -664,9 +775,80 @@ occasion = st.selectbox(
     ["Casual", "School", "Going Out", "Dressy"]
 )
 
+
+
+with st.expander("Advanced Styling Preferences"):
+
+    preferred_season = st.selectbox(
+        "Season",
+        ["Any Season", "Spring", "Summer", "Fall", "Winter"]
+    )
+
+    available_colours = [
+        "Black", "White", "Grey", "Cream", "Beige",
+        "Brown", "Navy", "Blue", "Pink", "Red",
+        "Burgundy", "Orange", "Yellow", "Green",
+        "Purple", "Silver", "Gold"
+    ]
+
+    preferred_colours = st.multiselect(
+        "Preferred colours",
+        available_colours
+    )
+
+    excluded_colours = st.multiselect(
+        "Colours to avoid",
+        available_colours
+    )
+
+    preferred_formality = st.selectbox(
+        "Preferred formality",
+        ["Any", "Very Casual", "Casual",
+         "Smart Casual", "Semi-Formal", "Formal"]
+    )
+
+    wardrobe_options = st.session_state.wardrobe
+
+    selected_piece = st.selectbox(
+        "Style around a specific piece",
+        options=[-1] + list(range(len(wardrobe_options))),
+        format_func=lambda i: (
+            "No specific piece"
+            if i == -1
+            else wardrobe_options[i]["name"]
+        )
+    )
+
+    surprise_me = st.checkbox("Surprise me")
+
+    include_layering = st.checkbox(
+        "Include layering",
+        value=True
+    )
+
+    rediscover = st.checkbox(
+        "Rediscover my wardrobe",
+        disabled=True,
+        help="Coming soon with wardrobe usage tracking."
+    )
+
 if st.button("Curate My Looks"):
 
-    wardrobe = st.session_state.wardrobe
+    
+    wardrobe = [
+        item for item in st.session_state.wardrobe
+        if matches_preferences(
+            item,
+            preferred_season,
+            excluded_colours
+        )
+    ]
+
+    if surprise_me:
+        target_aesthetic = random.choice(
+            list(AESTHETICS.keys())
+        )
+
 
     tops = [i for i in wardrobe if i["category"] == "Tops"]
     bottoms = [i for i in wardrobe if i["category"] == "Bottoms"]
@@ -680,39 +862,73 @@ if st.button("Curate My Looks"):
     outfits.extend(product(dresses, shoes))
     outfits.extend(product(sets, shoes))
     
+    required_piece = (
+        st.session_state.wardrobe[selected_piece]
+        if selected_piece != -1
+        else None
+    )
+
     outfits = [
         enhance_outfit(
             outfit,
             wardrobe,
             target_aesthetic,
-            occasion
+            occasion,
+            include_layering,
+            required_piece,
+            preferred_colours,
+            preferred_formality
         )
         for outfit in outfits
     ]
 
+    if required_piece is not None:
+        outfits = [
+            outfit for outfit in outfits
+            if any(
+                item is required_piece
+                for item in outfit
+            )
+        ]
+
 
     if outfits:
+        
         ranked_outfits = sorted(
             outfits,
-            key=lambda outfit: score_outfit(
-                outfit, target_aesthetic, occasion
+            key=lambda outfit: score_personalized_outfit(
+                outfit,
+                target_aesthetic,
+                occasion,
+                preferred_colours,
+                preferred_formality
             ),
             reverse=True
         )
 
+        
         diverse_outfits = select_diverse_outfits(
             ranked_outfits,
             target_aesthetic,
-            occasion
+            occasion,
+            preferred_colours=preferred_colours,
+            preferred_formality=preferred_formality
         )
+
         
         st.subheader("Your Curated Lookbook")
 
         for rank, outfit in enumerate(diverse_outfits, start=1):
 
-            score = score_outfit(
-                outfit, target_aesthetic, occasion
+            
+            score = score_personalized_outfit(
+                outfit,
+                target_aesthetic,
+                occasion,
+                preferred_colours,
+                preferred_formality
             )
+
 
             st.markdown(f"### LOOK 0{rank}")
             st.write(f"Aesthetic: {target_aesthetic}")
@@ -729,8 +945,10 @@ if st.button("Curate My Looks"):
 
             st.divider()
 
+    
     else:
         st.warning(
-            "Add a top, bottom and shoes, or a dress "
-            "or matching set with shoes."
+            "No outfits match your current preferences. "
+            "Try adjusting your filters or adding more "
+            "pieces to your wardrobe."
         )
