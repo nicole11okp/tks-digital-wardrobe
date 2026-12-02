@@ -140,6 +140,156 @@ def score_colour_compatibility(outfit):
     # Experimental colour combinations
     return 60
 
+
+def score_silhouette(outfit, target_aesthetic):
+    tops = [i for i in outfit if i["category"] == "Tops"]
+    bottoms = [i for i in outfit if i["category"] == "Bottoms"]
+
+    if not tops or not bottoms:
+        return 85
+
+    top = tops[0].get("silhouette", "")
+    bottom = bottoms[0].get("silhouette", "")
+
+    loose = ["Oversized", "Relaxed", "Flowy"]
+
+    if target_aesthetic in ["Streetwear", "Indie Sleaze", "Alternative"]:
+        if top in loose and bottom in loose:
+            return 100
+
+    if target_aesthetic in ["Quiet Luxury", "Old Money", "Business Casual"]:
+        if top == "Structured" or bottom == "Structured":
+            return 100
+
+    if top == "Fitted" and bottom in loose:
+        return 100
+
+    if bottom == "Fitted" and top in loose:
+        return 100
+
+    if top == "Fitted" and bottom == "Fitted":
+        return 85
+
+    return 75
+
+
+def score_pattern(outfit, target_aesthetic):
+    patterned_items = [
+        item for item in outfit
+        if item.get("pattern", "Solid") != "Solid"
+    ]
+
+    if len(patterned_items) <= 1:
+        return 100
+
+    if target_aesthetic in [
+        "Indie Sleaze", "Alternative",
+        "Boho Chic", "Y2K", "Streetwear"
+    ]:
+        return 90
+
+    return 65
+
+
+TEXTURE_PAIRINGS = [
+    {"Leather", "Denim"},
+    {"Lace", "Satin"},
+    {"Wool", "Cotton"},
+    {"Silk", "Cashmere"},
+    {"Linen", "Cotton"},
+    {"Suede", "Denim"},
+    {"Leather", "Lace"},
+    {"Mesh", "Denim"},
+    {"Velvet", "Satin"},
+    {"Wool", "Leather"}
+]
+
+def score_texture(outfit):
+    materials = set()
+
+    for item in outfit:
+        materials.update(item.get("material", []))
+
+    materials.discard("Unknown")
+    materials.discard("Other")
+
+    if not materials:
+        return 75
+
+    if len(materials) == 1:
+        return 90
+
+    if any(pair <= materials for pair in TEXTURE_PAIRINGS):
+        return 100
+
+    return 80
+
+
+FORMALITY_LEVELS = {
+    "Very Casual": 1,
+    "Casual": 2,
+    "Smart Casual": 3,
+    "Semi-Formal": 4,
+    "Formal": 5
+}
+
+def score_formality(outfit, target_aesthetic):
+    levels = [
+        FORMALITY_LEVELS.get(item.get("formality"), 2)
+        for item in outfit
+    ]
+
+    difference = max(levels) - min(levels)
+
+    if difference == 0:
+        return 100
+
+    if difference == 1:
+        return 95
+
+    if target_aesthetic in [
+        "Model Off-Duty", "Streetwear",
+        "Sporty Chic", "Indie Sleaze"
+    ] and difference == 2:
+        return 95
+
+    return max(40, 100 - difference * 15)
+
+
+def score_season(outfit):
+    all_seasons = {"Spring", "Summer", "Fall", "Winter"}
+    shared_seasons = all_seasons.copy()
+
+    for item in outfit:
+        seasons = set(item.get("season", []))
+
+        if not seasons or "All Seasons" in seasons:
+            continue
+
+        shared_seasons &= seasons
+
+    if shared_seasons:
+        return 100
+
+    return 50
+
+def score_garment_compatibility(outfit, target_aesthetic):
+    silhouette_score = score_silhouette(outfit, target_aesthetic)
+    pattern_score = score_pattern(outfit, target_aesthetic)
+    texture_score = score_texture(outfit)
+    formality_score = score_formality(outfit, target_aesthetic)
+    season_score = score_season(outfit)
+
+    return round(
+        silhouette_score * 0.25 +
+        pattern_score * 0.20 +
+        texture_score * 0.15 +
+        formality_score * 0.20 +
+        season_score * 0.20,
+        1
+    )
+
+
 def score_aesthetic(item, target_aesthetic):
     profile = AESTHETICS[target_aesthetic]
 
@@ -188,15 +338,94 @@ def score_outfit(outfit, target_aesthetic, occasion):
         for item in outfit
     ) / len(outfit) * 100
 
-        colour_score = score_colour_compatibility(outfit)
+
+    colour_score = score_colour_compatibility(outfit)
+
+    garment_score = score_garment_compatibility(
+        outfit, target_aesthetic
+    )
 
     final_score = (
-        aesthetic_score * 0.50 +
-        colour_score * 0.30 +
-        occasion_score * 0.20
+        aesthetic_score * 0.35 +
+        colour_score * 0.25 +
+        garment_score * 0.25 +
+        occasion_score * 0.15
     )
 
     return round(final_score, 1)
+
+
+def enhance_outfit(outfit, wardrobe, target_aesthetic, occasion):
+    enhanced = list(outfit)
+
+    finishing_groups = [
+        [
+            item for item in wardrobe
+            if item["category"] == "Tops"
+            and item.get("layering_role") in [
+                "Middle Layer", "Flexible"
+            ]
+        ],
+        [
+            item for item in wardrobe
+            if item["category"] == "Outerwear"
+        ],
+        [
+            item for item in wardrobe
+            if item["category"] == "Bags"
+        ],
+        [
+            item for item in wardrobe
+            if item["category"] == "Jewellery"
+        ],
+        [
+            item for item in wardrobe
+            if item["category"] == "Accessories"
+        ]
+    ]
+
+    for group_index, candidates in enumerate(finishing_groups):
+
+        if group_index == 0:
+            has_base = any(
+                item["category"] == "Tops"
+                and item.get("layering_role") in [
+                    "Base Layer", "Flexible"
+                ]
+                for item in enhanced
+            )
+
+            if not has_base:
+                continue
+
+        current_score = score_outfit(
+            enhanced, target_aesthetic, occasion
+        )
+
+        best_item = None
+        best_score = current_score
+
+        for item in candidates:
+            if item in enhanced:
+                continue
+
+            candidate_outfit = enhanced + [item]
+
+            candidate_score = score_outfit(
+                candidate_outfit,
+                target_aesthetic,
+                occasion
+            )
+
+            if candidate_score > best_score:
+                best_item = item
+                best_score = candidate_score
+
+        if best_item is not None:
+            enhanced.append(best_item)
+
+    return tuple(enhanced)
+
 
 def load_wardrobe():
     if DATA_FILE.exists():
@@ -294,6 +523,20 @@ subtype = st.text_input(
     placeholder="e.g. Baby tee, maxi skirt, loafers"
 )
 
+
+layering_role = st.selectbox(
+    "Layering role",
+    [
+        "Not Applicable",
+        "Base Layer",
+        "Middle Layer",
+        "Outer Layer",
+        "Flexible"
+    ],
+    help="Choose how this garment can be layered."
+)
+
+
 aesthetic = st.multiselect(
     "Associated aesthetics",
     list(AESTHETICS.keys())
@@ -326,6 +569,7 @@ if st.button("Add to Wardrobe"):
             "material": material,
             "silhouette": silhouette,
             "subtype": subtype,
+            "layering_role": layering_role,
             "aesthetic": aesthetic,
             "season": season,
             "formality": formality,
@@ -387,6 +631,17 @@ if st.button("Curate My Looks"):
     outfits.extend(product(tops, bottoms, shoes))
     outfits.extend(product(dresses, shoes))
     outfits.extend(product(sets, shoes))
+    
+    outfits = [
+        enhance_outfit(
+            outfit,
+            wardrobe,
+            target_aesthetic,
+            occasion
+        )
+        for outfit in outfits
+    ]
+
 
     if outfits:
         ranked_outfits = sorted(
