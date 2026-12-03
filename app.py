@@ -775,7 +775,20 @@ def classify_attribute(image, labels, descriptions):
     return labels[best_index]
 
 
+
+def generate_garment_name(colour, pattern, subtype):
+    name_parts = [colour]
+
+    if pattern not in ["Solid", "Other"]:
+        name_parts.append(pattern.lower())
+
+    name_parts.append(subtype.lower())
+
+    return " ".join(name_parts).capitalize()
+
+
 def classify_garment(image):
+
     categories = [
         "Tops",
         "Bottoms",
@@ -885,13 +898,21 @@ def classify_garment(image):
         ]
     )
 
+    
+    garment_name = generate_garment_name(
+        colour,
+        pattern,
+        subtype
+    )
+
     return {
         "category": category,
         "colour": [colour],
         "pattern": pattern,
         "silhouette": silhouette,
         "aesthetic": [aesthetic],
-        "subtype": subtype
+        "subtype": subtype,
+        "name": garment_name
     }
 
 
@@ -946,6 +967,8 @@ if clothing_image is not None:
                 st.session_state["garment_silhouette"] = predictions["silhouette"]
                 st.session_state["garment_aesthetic"] = predictions["aesthetic"]
                 st.session_state["garment_subtype"] = predictions["subtype"]
+                st.session_state["garment_name"] = predictions["name"]
+
 
 
 
@@ -981,7 +1004,12 @@ if clothing_image is not None:
                 st.error(f"Analysis failed: {error}")
 
 
-clothing_name = st.text_input("Name your clothing item")
+
+clothing_name = st.text_input(
+    "Name your clothing item",
+    key="garment_name"
+)
+
 
 category = st.selectbox(
     "Clothing category",
