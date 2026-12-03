@@ -864,7 +864,15 @@ if clothing_image is not None:
                 image = Image.open(clothing_image).convert("RGB")
 
                 
+                
                 predictions = classify_garment(image)
+
+                st.session_state["garment_category"] = predictions["category"]
+                st.session_state["garment_colour"] = predictions["colour"]
+                st.session_state["garment_pattern"] = predictions["pattern"]
+                st.session_state["garment_silhouette"] = predictions["silhouette"]
+                st.session_state["garment_aesthetic"] = predictions["aesthetic"]
+
 
                 st.success("Garment analysis complete!")
 
@@ -908,9 +916,9 @@ category = st.selectbox(
         "Jewellery",
         "Accessories",
         "Matching Sets"
-    ]
+    ],
+    key="garment_category"
 )
-
 
 style = st.selectbox(
     "Clothing style",
@@ -924,7 +932,8 @@ colour = st.multiselect(
         "Brown", "Navy", "Blue", "Pink", "Red",
         "Burgundy", "Orange", "Yellow", "Green",
         "Purple", "Silver", "Gold"
-    ]
+    ],
+    key="garment_colour"
 )
 
 pattern = st.selectbox(
@@ -933,7 +942,8 @@ pattern = st.selectbox(
         "Solid", "Striped", "Plaid", "Floral",
         "Graphic", "Polka Dot", "Animal Print",
         "Abstract", "Other"
-    ]
+    ],
+    key="garment_pattern"
 )
 
 material = st.multiselect(
@@ -952,7 +962,8 @@ silhouette = st.selectbox(
         "Fitted", "Relaxed", "Oversized",
         "Structured", "Flowy", "Other",
         "Not Applicable"
-    ]
+    ],
+    key="garment_silhouette"
 )
 
 subtype = st.text_input(
@@ -976,7 +987,8 @@ layering_role = st.selectbox(
 
 aesthetic = st.multiselect(
     "Associated aesthetics",
-    list(AESTHETICS.keys())
+    list(AESTHETICS.keys()),
+    key="garment_aesthetic"
 )
 
 season = st.multiselect(
