@@ -677,6 +677,24 @@ def explain_outfit(outfit, target_aesthetic, occasion):
 
 
 
+@st.cache_resource
+def load_vision_model():
+    model_name = "openai/clip-vit-base-patch32"
+
+    processor = CLIPProcessor.from_pretrained(
+        model_name
+    )
+
+    model = CLIPModel.from_pretrained(
+        model_name
+    )
+
+    model.eval()
+
+    return processor, model
+
+
+
 
 def load_wardrobe():
     if DATA_FILE.exists():
@@ -704,8 +722,17 @@ clothing_image = st.file_uploader(
     type=["jpg", "jpeg", "png"]
 )
 
+
 if clothing_image is not None:
     st.image(clothing_image, width=250)
+
+    if st.button("Test AI Model"):
+        with st.spinner("Loading AI vision model..."):
+            try:
+                processor, model = load_vision_model()
+                st.success("AI vision model loaded successfully!")
+            except Exception as error:
+                st.error(f"Model loading failed: {error}")
 
 
 clothing_name = st.text_input("Name your clothing item")
