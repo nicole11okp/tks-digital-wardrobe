@@ -5,6 +5,9 @@ import random
 from itertools import product
 import uuid
 from pathlib import Path
+import torch
+from transformers import CLIPProcessor, CLIPModel
+from PIL import Image
 
 st.set_page_config(
     page_title="RE:STYLE",
