@@ -695,9 +695,28 @@ def load_vision_model():
 
 
 
-def classify_garment(image):
+
+def classify_attribute(image, labels, descriptions):
     processor, model = load_vision_model()
 
+    inputs = processor(
+        text=descriptions,
+        images=image,
+        return_tensors="pt",
+        padding=True
+    )
+
+    with torch.inference_mode():
+        outputs = model(**inputs)
+
+    probabilities = outputs.logits_per_image.softmax(dim=1)
+
+    best_index = probabilities.argmax(dim=1).item()
+
+    return labels[best_index]
+
+
+def classify_garment(image):
     categories = [
         "Tops",
         "Bottoms",
@@ -722,21 +741,88 @@ def classify_garment(image):
         "a photo of a matching clothing set"
     ]
 
-    inputs = processor(
-        text=descriptions,
-        images=image,
-        return_tensors="pt",
-        padding=True
+    category = classify_attribute(
+        image, categories, descriptions
     )
 
-    with torch.inference_mode():
-        outputs = model(**inputs)
+    colours = [
+        "Black", "White", "Grey", "Cream",
+        "Beige", "Brown", "Navy", "Blue",
+        "Pink", "Red", "Burgundy", "Orange",
+        "Yellow", "Green", "Purple",
+        "Silver", "Gold"
+    ]
 
-    probabilities = outputs.logits_per_image.softmax(dim=1)
+    colour = classify_attribute(
+        image,
+        colours,
+        [
+            f"a fashion item that is predominantly {c.lower()} in colour"
+            for c in colours
+        ]
+    )
 
-    best_index = probabilities.argmax(dim=1).item()
+    patterns = [
+        "Solid", "Striped", "Plaid", "Floral",
+        "Graphic", "Polka Dot", "Animal Print",
+        "Abstract"
+    ]
 
-    return categories[best_index]
+    pattern = classify_attribute(
+        image,
+        patterns,
+        [
+            "a plain solid coloured fashion item",
+            "a fashion item with stripes",
+            "a fashion item with a plaid pattern",
+            "a fashion item with a floral print",
+            "a fashion item with a graphic print",
+            "a fashion item with polka dots",
+            "a fashion item with an animal print",
+            "a fashion item with an abstract print"
+        ]
+    )
+
+    silhouette = "Not Applicable"
+
+    if category in [
+        "Tops", "Bottoms", "Dresses",
+        "Outerwear", "Matching Sets"
+    ]:
+        silhouettes = [
+            "Fitted", "Relaxed", "Oversized",
+            "Structured", "Flowy"
+        ]
+
+        silhouette = classify_attribute(
+            image,
+            silhouettes,
+            [
+                f"a garment with a {s.lower()} silhouette"
+                for s in silhouettes
+            ]
+        )
+
+    aesthetics = list(AESTHETICS.keys())
+
+    aesthetic = classify_attribute(
+        image,
+        aesthetics,
+        [
+            f"a fashion item in the {a} fashion aesthetic"
+            for a in aesthetics
+        ]
+    )
+
+    return {
+        "category": category,
+        "colour": [colour],
+        "pattern": pattern,
+        "silhouette": silhouette,
+        "aesthetic": [aesthetic]
+    }
+
+
 
 
 
@@ -777,10 +863,31 @@ if clothing_image is not None:
             try:
                 image = Image.open(clothing_image).convert("RGB")
 
-                predicted_category = classify_garment(image)
+                
+                predictions = classify_garment(image)
 
-                st.success(
-                    f"Detected category: {predicted_category}"
+                st.success("Garment analysis complete!")
+
+                st.write("**AI-suggested attributes**")
+
+                st.write(
+                    "Category:", predictions["category"]
+                )
+
+                st.write(
+                    "Colour:", ", ".join(predictions["colour"])
+                )
+
+                st.write(
+                    "Pattern:", predictions["pattern"]
+                )
+
+                st.write(
+                    "Silhouette:", predictions["silhouette"]
+                )
+
+                st.write(
+                    "Aesthetic:", ", ".join(predictions["aesthetic"])
                 )
 
             except Exception as error:
