@@ -586,6 +586,95 @@ def score_personalized_outfit(
     )
 
 
+def explain_outfit(outfit, target_aesthetic, occasion):
+    explanations = []
+
+    colours = set()
+    materials = set()
+
+    for item in outfit:
+        colours.update(item.get("colour", []))
+        materials.update(item.get("material", []))
+
+    accents = colours - NEUTRAL_COLOURS
+
+    if len(colours) == 1:
+        explanations.append(
+            "A monochromatic palette creates a cohesive look."
+        )
+
+    elif colours and not accents:
+        explanations.append(
+            "A neutral colour palette creates an effortlessly coordinated foundation."
+        )
+
+    elif len(accents) == 1:
+        explanations.append(
+            "A statement colour adds personality while maintaining visual balance."
+        )
+
+    elif any(accents == pair for pair in COMPLEMENTARY_COLOURS):
+        explanations.append(
+            "Complementary colours create striking visual contrast."
+        )
+
+    elif any(accents <= group for group in ANALOGOUS_COLOURS):
+        explanations.append(
+            "Analogous colours create a harmonious colour story."
+        )
+
+    matching_items = [
+        item["name"]
+        for item in outfit
+        if target_aesthetic in item.get("aesthetic", [])
+    ]
+
+    if matching_items:
+        explanations.append(
+            ", ".join(matching_items)
+            + " reinforce the "
+            + target_aesthetic
+            + " aesthetic."
+        )
+
+    if score_silhouette(outfit, target_aesthetic) == 100:
+        explanations.append(
+            "The garment silhouettes create intentional proportions."
+        )
+
+    if any(pair <= materials for pair in TEXTURE_PAIRINGS):
+        explanations.append(
+            "Complementary textures add depth and visual interest."
+        )
+
+    if score_pattern(outfit, target_aesthetic) == 100:
+        explanations.append(
+            "The pattern coordination keeps the outfit visually cohesive."
+        )
+
+    if score_formality(outfit, target_aesthetic) >= 95:
+        explanations.append(
+            "The pieces have compatible levels of formality."
+        )
+
+    if all(
+        item.get("style") in [occasion, "Versatile"]
+        for item in outfit
+    ):
+        explanations.append(
+            "The selected pieces are suitable for your chosen occasion."
+        )
+
+    if not explanations:
+        explanations.append(
+            "This combination offers a new way to experiment with your wardrobe."
+        )
+
+    return explanations[:4]
+
+
+
+
 def load_wardrobe():
     if DATA_FILE.exists():
         return json.loads(DATA_FILE.read_text())
@@ -932,8 +1021,19 @@ if st.button("Curate My Looks"):
 
             st.markdown(f"### LOOK 0{rank}")
             st.write(f"Aesthetic: {target_aesthetic}")
+            
             st.write(f"Styling match: {score}%")
             st.progress(score / 100)
+
+            with st.expander("Why this outfit works"):
+                explanations = explain_outfit(
+                    outfit,
+                    target_aesthetic,
+                    occasion
+                )
+
+                for explanation in explanations:
+                    st.write("• " + explanation)
 
             columns = st.columns(len(outfit))
 
