@@ -696,7 +696,66 @@ def load_vision_model():
 
 
 
+
+GARMENT_SUBTYPES = {
+    "Tops": [
+        "Baby tee", "T-shirt", "Tank top",
+        "Camisole", "Blouse", "Button-up shirt",
+        "Corset top", "Halter top", "Crop top",
+        "Sweater", "Cardigan", "Hoodie",
+        "Sweatshirt", "Polo shirt", "Bodysuit",
+        "Tube top", "Vest"
+    ],
+    "Bottoms": [
+        "Straight-leg jeans", "Wide-leg jeans",
+        "Skinny jeans", "Flared jeans",
+        "Cargo pants", "Tailored trousers",
+        "Leggings", "Sweatpants", "Shorts",
+        "Mini skirt", "Midi skirt", "Maxi skirt"
+    ],
+    "Dresses": [
+        "Mini dress", "Midi dress", "Maxi dress",
+        "Slip dress", "Bodycon dress",
+        "Sundress", "Shirt dress", "Formal gown"
+    ],
+    "Outerwear": [
+        "Leather jacket", "Denim jacket",
+        "Bomber jacket", "Blazer",
+        "Trench coat", "Puffer jacket",
+        "Wool coat", "Faux fur coat"
+    ],
+    "Shoes": [
+        "Sneakers", "Ballet flats", "Loafers",
+        "Mary Janes", "Heels", "Sandals",
+        "Ankle boots", "Knee-high boots",
+        "Platform shoes", "Slippers"
+    ],
+    "Bags": [
+        "Shoulder bag", "Tote bag",
+        "Crossbody bag", "Clutch",
+        "Backpack", "Handbag", "Mini bag"
+    ],
+    "Jewellery": [
+        "Hoop earrings", "Stud earrings",
+        "Drop earrings", "Necklace",
+        "Choker", "Bracelet", "Ring",
+        "Anklet", "Brooch"
+    ],
+    "Accessories": [
+        "Sunglasses", "Belt", "Scarf",
+        "Headband", "Hair clip", "Hat",
+        "Gloves", "Tie", "Tights", "Socks"
+    ],
+    "Matching Sets": [
+        "Skirt set", "Trouser set",
+        "Tracksuit", "Shorts set",
+        "Knit set", "Loungewear set"
+    ]
+}
+
+
 def classify_attribute(image, labels, descriptions):
+
     processor, model = load_vision_model()
 
     inputs = processor(
@@ -814,13 +873,27 @@ def classify_garment(image):
         ]
     )
 
+    
+    subtypes = GARMENT_SUBTYPES[category]
+
+    subtype = classify_attribute(
+        image,
+        subtypes,
+        [
+            f"a fashion product photograph of {s.lower()}"
+            for s in subtypes
+        ]
+    )
+
     return {
         "category": category,
         "colour": [colour],
         "pattern": pattern,
         "silhouette": silhouette,
-        "aesthetic": [aesthetic]
+        "aesthetic": [aesthetic],
+        "subtype": subtype
     }
+
 
 
 
@@ -872,6 +945,8 @@ if clothing_image is not None:
                 st.session_state["garment_pattern"] = predictions["pattern"]
                 st.session_state["garment_silhouette"] = predictions["silhouette"]
                 st.session_state["garment_aesthetic"] = predictions["aesthetic"]
+                st.session_state["garment_subtype"] = predictions["subtype"]
+
 
 
                 st.success("Garment analysis complete!")
@@ -882,8 +957,12 @@ if clothing_image is not None:
                     "Category:", predictions["category"]
                 )
 
+                                st.write(
+                    "Aesthetic:", ", ".join(predictions["aesthetic"])
+                )
+
                 st.write(
-                    "Colour:", ", ".join(predictions["colour"])
+                    "Subtype:", predictions["subtype"]
                 )
 
                 st.write(
@@ -966,9 +1045,11 @@ silhouette = st.selectbox(
     key="garment_silhouette"
 )
 
+
 subtype = st.text_input(
     "Garment subtype",
-    placeholder="e.g. Baby tee, maxi skirt, loafers"
+    placeholder="e.g. Baby tee, maxi skirt, loafers",
+    key="garment_subtype"
 )
 
 
