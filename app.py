@@ -899,11 +899,32 @@ def classify_garment(image):
     )
 
     
+
+    materials = [
+        "Cotton", "Denim", "Leather", "Linen",
+        "Silk", "Satin", "Wool", "Cashmere",
+        "Polyester", "Suede", "Lace", "Mesh",
+        "Velvet"
+    ]
+
+    if category == "Jewellery":
+        material = "Unknown"
+    else:
+        material = classify_attribute(
+            image,
+            materials,
+            [
+                f"a fashion item with the visual texture of {m.lower()}"
+                for m in materials
+            ]
+        )
+
     garment_name = generate_garment_name(
         colour,
         pattern,
         subtype
     )
+
 
     return {
         "category": category,
@@ -912,8 +933,10 @@ def classify_garment(image):
         "silhouette": silhouette,
         "aesthetic": [aesthetic],
         "subtype": subtype,
-        "name": garment_name
+        "name": garment_name,
+        "material": [material]
     }
+
 
 
 
@@ -968,6 +991,8 @@ if clothing_image is not None:
                 st.session_state["garment_aesthetic"] = predictions["aesthetic"]
                 st.session_state["garment_subtype"] = predictions["subtype"]
                 st.session_state["garment_name"] = predictions["name"]
+                st.session_state["garment_material"] = predictions["material"]
+
 
 
 
@@ -989,7 +1014,10 @@ if clothing_image is not None:
 
                 st.write("Aesthetic:", ", ".join(predictions["aesthetic"]))
 
+
                 st.write("Subtype:", predictions["subtype"])
+                st.write("Suggested material:", ", ".join(predictions["material"]))
+
             except Exception as error:
                 st.error(f"Analysis failed: {error}")
 
@@ -1043,6 +1071,7 @@ pattern = st.selectbox(
     key="garment_pattern"
 )
 
+
 material = st.multiselect(
     "Material",
     [
@@ -1050,8 +1079,11 @@ material = st.multiselect(
         "Silk", "Satin", "Wool", "Cashmere",
         "Polyester", "Suede", "Lace", "Mesh",
         "Velvet", "Other", "Unknown"
-    ]
+    ],
+    key="garment_material",
+    help="AI estimates material from appearance. Check your garment label to confirm."
 )
+
 
 silhouette = st.selectbox(
     "Silhouette",
