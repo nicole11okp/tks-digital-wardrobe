@@ -972,34 +972,24 @@ if clothing_image is not None:
 
 
 
+
                 st.success("Garment analysis complete!")
 
                 st.write("**AI-suggested attributes**")
 
-                st.write(
-                    "Category:", predictions["category"]
-                )
+                st.write("Name:", predictions["name"])
 
-                                st.write(
-                    "Aesthetic:", ", ".join(predictions["aesthetic"])
-                )
+                st.write("Category:", predictions["category"])
 
-                st.write(
-                    "Subtype:", predictions["subtype"]
-                )
+                st.write("Colour:", ", ".join(predictions["colour"]))
 
-                st.write(
-                    "Pattern:", predictions["pattern"]
-                )
+                st.write("Pattern:", predictions["pattern"])
 
-                st.write(
-                    "Silhouette:", predictions["silhouette"]
-                )
+                st.write("Silhouette:", predictions["silhouette"])
 
-                st.write(
-                    "Aesthetic:", ", ".join(predictions["aesthetic"])
-                )
+                st.write("Aesthetic:", ", ".join(predictions["aesthetic"]))
 
+                st.write("Subtype:", predictions["subtype"])
             except Exception as error:
                 st.error(f"Analysis failed: {error}")
 
