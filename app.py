@@ -695,6 +695,51 @@ def load_vision_model():
 
 
 
+def classify_garment(image):
+    processor, model = load_vision_model()
+
+    categories = [
+        "Tops",
+        "Bottoms",
+        "Dresses",
+        "Outerwear",
+        "Shoes",
+        "Bags",
+        "Jewellery",
+        "Accessories",
+        "Matching Sets"
+    ]
+
+    descriptions = [
+        "a photo of a shirt or top",
+        "a photo of pants or a skirt",
+        "a photo of a dress",
+        "a photo of a jacket or coat",
+        "a photo of shoes",
+        "a photo of a handbag",
+        "a photo of jewellery",
+        "a photo of a fashion accessory",
+        "a photo of a matching clothing set"
+    ]
+
+    inputs = processor(
+        text=descriptions,
+        images=image,
+        return_tensors="pt",
+        padding=True
+    )
+
+    with torch.inference_mode():
+        outputs = model(**inputs)
+
+    probabilities = outputs.logits_per_image.softmax(dim=1)
+
+    best_index = probabilities.argmax(dim=1).item()
+
+    return categories[best_index]
+
+
+
 
 def load_wardrobe():
     if DATA_FILE.exists():
@@ -723,16 +768,23 @@ clothing_image = st.file_uploader(
 )
 
 
+
 if clothing_image is not None:
     st.image(clothing_image, width=250)
 
-    if st.button("Test AI Model"):
-        with st.spinner("Loading AI vision model..."):
+    if st.button("Analyse Garment"):
+        with st.spinner("Analysing your garment..."):
             try:
-                processor, model = load_vision_model()
-                st.success("AI vision model loaded successfully!")
+                image = Image.open(clothing_image).convert("RGB")
+
+                predicted_category = classify_garment(image)
+
+                st.success(
+                    f"Detected category: {predicted_category}"
+                )
+
             except Exception as error:
-                st.error(f"Model loading failed: {error}")
+                st.error(f"Analysis failed: {error}")
 
 
 clothing_name = st.text_input("Name your clothing item")
