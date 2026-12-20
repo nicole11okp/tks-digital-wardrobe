@@ -1432,7 +1432,10 @@ with closet_tab:
 
                     st.session_state.wardrobe.pop(index)
                     save_wardrobe()
-                    st.rerun()with stylist_tab:
+                    st.rerun()
+
+
+with stylist_tab:
 
     st.header("your personal stylist")
 
