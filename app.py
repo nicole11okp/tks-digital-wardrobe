@@ -802,15 +802,15 @@ def classify_garment(image):
     ]
 
     descriptions = [
-        "a photo of a shirt or top",
-        "a photo of pants or a skirt",
-        "a photo of a dress",
-        "a photo of a jacket or coat",
-        "a photo of shoes",
-        "a photo of a handbag",
-        "a photo of jewellery",
-        "a photo of a fashion accessory",
-        "a photo of a matching clothing set"
+        "a clothing product photo of a shirt, blouse, t-shirt, sweater or top",
+        "a clothing product photo of jeans, trousers, shorts or a separate skirt",
+        "a clothing product photo of a one-piece dress combining a bodice and skirt",
+        "a clothing product photo of a jacket, blazer or coat",
+        "a footwear product photo of sneakers, sandals, heels or boots",
+        "a fashion product photo of a handbag, purse, tote or backpack",
+        "a jewellery product photo of earrings, necklaces, rings or bracelets",
+        "a fashion product photo of a belt, scarf, hat, sunglasses or hair accessory",
+        "a clothing product photo of a coordinated matching two-piece outfit"
     ]
 
     category = classify_attribute(
