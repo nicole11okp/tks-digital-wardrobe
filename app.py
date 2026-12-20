@@ -971,7 +971,7 @@ with add_tab:
 
     st.header("add to your wardrobe")
 
-    with st.expander("upload multiple items"):
+    with st.container():
 
         st.caption("add up to 5 pieces at once.")
 
@@ -1098,7 +1098,8 @@ with add_tab:
                 st.session_state.bulk_version += 1
 
                 st.rerun()
-    
+
+def manual_upload():
     clothing_image = st.file_uploader(
         "upload a photo of your clothing item",
         type=["jpg", "jpeg", "png"]
@@ -1278,7 +1279,9 @@ with add_tab:
                 "please enter a name and upload a photo."
             )
 
-
+with add_tab:
+    with st.expander("add an item manually"):
+        manual_upload()
 with closet_tab:
 
     st.header("my closet")
