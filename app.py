@@ -971,6 +971,134 @@ with add_tab:
 
     st.header("add to your wardrobe")
 
+    with st.expander("upload multiple items"):
+
+        st.caption("add up to 5 pieces at once.")
+
+        if "bulk_pending" not in st.session_state:
+            st.session_state.bulk_pending = []
+
+        if "bulk_version" not in st.session_state:
+            st.session_state.bulk_version = 0
+
+        if "bulk_notice" in st.session_state:
+            st.success(st.session_state.pop("bulk_notice"))
+
+        bulk_images = st.file_uploader(
+            "upload your clothing photos",
+            type=["jpg", "jpeg", "png"],
+            accept_multiple_files=True,
+            key=f"bulk_upload_{st.session_state.bulk_version}",
+            on_change=lambda: st.session_state.update(
+                bulk_pending=[]
+            )
+        )
+
+        if st.button(
+            "analyse all items",
+            key="analyse_bulk",
+            type="primary"
+        ):
+
+            if not bulk_images:
+                st.warning("please upload some clothing photos.")
+
+            elif len(bulk_images) > 5:
+                st.warning("please select a maximum of 5 photos.")
+
+            else:
+
+                st.session_state.bulk_pending = []
+
+                progress = st.progress(0)
+
+                for index, uploaded_image in enumerate(bulk_images):
+
+                    try:
+
+                        with st.spinner(
+                            f"analysing item {index + 1} of {len(bulk_images)}..."
+                        ):
+
+                            image = Image.open(
+                                uploaded_image
+                            ).convert("RGB")
+
+                            predictions = classify_garment(image)
+
+                            item = {
+                                **predictions,
+                                "id": str(uuid.uuid4()),
+                                "style": "Versatile",
+                                "layering_role": "Not Applicable",
+                                "season": [],
+                                "formality": "Casual",
+                                "image": uploaded_image.getvalue()
+                            }
+
+                            st.session_state.bulk_pending.append(item)
+
+                    except Exception as error:
+                        st.warning(
+                            f"could not analyse {uploaded_image.name}: {error}"
+                        )
+
+                    progress.progress(
+                        (index + 1) / len(bulk_images)
+                    )
+
+                progress.empty()
+
+        if st.session_state.bulk_pending:
+
+            st.subheader("review your items")
+
+            selected_items = []
+
+            for item in st.session_state.bulk_pending:
+
+                image_col, info_col = st.columns([1, 2])
+
+                with image_col:
+                    st.image(item["image"], width=150)
+
+                with info_col:
+
+                    st.write(item["name"])
+                    st.caption(item["category"])
+                    st.caption(", ".join(item["aesthetic"]))
+
+                    if st.checkbox(
+                        "add to my closet",
+                        value=True,
+                        key=f"bulk_keep_{item['id']}"
+                    ):
+                        selected_items.append(item)
+
+                st.divider()
+
+            if st.button(
+                f"add {len(selected_items)} selected items",
+                key="save_bulk",
+                type="primary",
+                disabled=not selected_items
+            ):
+
+                st.session_state.wardrobe.extend(
+                    selected_items
+                )
+
+                save_wardrobe()
+
+                st.session_state.bulk_notice = (
+                    f"{len(selected_items)} new pieces added to your closet!"
+                )
+
+                st.session_state.bulk_pending = []
+                st.session_state.bulk_version += 1
+
+                st.rerun()
+    
     clothing_image = st.file_uploader(
         "upload a photo of your clothing item",
         type=["jpg", "jpeg", "png"]
