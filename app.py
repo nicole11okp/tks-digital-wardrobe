@@ -1290,38 +1290,149 @@ with closet_tab:
         f"{len(st.session_state.wardrobe)} pieces in your wardrobe"
     )
 
+    if "closet_notice" in st.session_state:
+        st.success(st.session_state.pop("closet_notice"))
+
     if not st.session_state.wardrobe:
 
-        st.info(
-            "your wardrobe is empty. add your first item!"
-        )
+        st.info("your wardrobe is empty. add your first item!")
 
     else:
 
         columns = st.columns(3)
 
-        for index, item in enumerate(
-            st.session_state.wardrobe
-        ):
+        for index, item in enumerate(st.session_state.wardrobe):
+
+            item.setdefault("id", str(uuid.uuid4()))
+            item_id = item["id"]
 
             with columns[index % 3]:
 
                 st.image(item["image"], width="stretch")
-
                 st.write(item["name"])
                 st.caption(item["category"])
 
+                with st.expander("edit item"):
+
+                    with st.form(key=f"edit_{item_id}"):
+
+                        updates = {}
+
+                        updates["name"] = st.text_input(
+                            "name",
+                            value=item["name"]
+                        )
+
+                        updates["subtype"] = st.text_input(
+                            "garment subtype",
+                            value=item.get("subtype", "")
+                        )
+
+                        single_fields = {
+                            "category": list(GARMENT_SUBTYPES.keys()),
+                            "style": [
+                                "Casual", "School", "Going Out",
+                                "Dressy", "Versatile"
+                            ],
+                            "pattern": [
+                                "Solid", "Striped", "Plaid",
+                                "Floral", "Graphic", "Polka Dot",
+                                "Animal Print", "Abstract", "Other"
+                            ],
+                            "silhouette": [
+                                "Fitted", "Relaxed", "Oversized",
+                                "Structured", "Flowy", "Other",
+                                "Not Applicable"
+                            ],
+                            "layering_role": [
+                                "Not Applicable", "Base Layer",
+                                "Middle Layer", "Outer Layer",
+                                "Flexible"
+                            ],
+                            "formality": list(FORMALITY_LEVELS.keys())
+                        }
+
+                        for field, options in single_fields.items():
+
+                            current = item.get(field, options[0])
+
+                            updates[field] = st.selectbox(
+                                field.replace("_", " "),
+                                options,
+                                index=(
+                                    options.index(current)
+                                    if current in options
+                                    else 0
+                                ),
+                                key=f"edit_{item_id}_{field}"
+                            )
+
+                        multiple_fields = {
+                            "colour": [
+                                "Black", "White", "Grey", "Cream",
+                                "Beige", "Brown", "Navy", "Blue",
+                                "Pink", "Red", "Burgundy", "Orange",
+                                "Yellow", "Green", "Purple",
+                                "Silver", "Gold"
+                            ],
+                            "material": [
+                                "Cotton", "Denim", "Leather",
+                                "Linen", "Silk", "Satin", "Wool",
+                                "Cashmere", "Polyester", "Suede",
+                                "Lace", "Mesh", "Velvet",
+                                "Other", "Unknown"
+                            ],
+                            "aesthetic": list(AESTHETICS.keys()),
+                            "season": [
+                                "Spring", "Summer", "Fall",
+                                "Winter", "All Seasons"
+                            ]
+                        }
+
+                        for field, options in multiple_fields.items():
+
+                            updates[field] = st.multiselect(
+                                field,
+                                options,
+                                default=[
+                                    value
+                                    for value in item.get(field, [])
+                                    if value in options
+                                ],
+                                key=f"edit_{item_id}_{field}"
+                            )
+
+                        submitted = st.form_submit_button(
+                            "save changes",
+                            type="primary"
+                        )
+
+                    if submitted:
+
+                        if updates["name"].strip():
+
+                            updates["name"] = updates["name"].strip()
+                            item.update(updates)
+
+                            save_wardrobe()
+
+                            st.session_state.closet_notice = (
+                                "item successfully updated!"
+                            )
+
+                            st.rerun()
+
+                        else:
+                            st.warning("please enter a name.")
+
                 if st.button(
                     "delete",
-                    key=f"delete_{index}"
+                    key=f"delete_{item_id}"
                 ):
 
                     st.session_state.wardrobe.pop(index)
                     save_wardrobe()
-                    st.rerun()
-
-
-with stylist_tab:
+                    st.rerun()with stylist_tab:
 
     st.header("your personal stylist")
 
