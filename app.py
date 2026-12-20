@@ -959,428 +959,466 @@ if "wardrobe" not in st.session_state:
 
 
 st.title("restyled.")
-st.write("Shop your closet, not the trend cycle.")
+st.write("shop your closet, not the trend cycle.")
+
+add_tab, closet_tab, stylist_tab = st.tabs([
+    "add clothing",
+    "my closet",
+    "personal stylist"
+])
+
+with add_tab:
+
+    st.header("add to your wardrobe")
+
+    clothing_image = st.file_uploader(
+        "upload a photo of your clothing item",
+        type=["jpg", "jpeg", "png"]
+    )
+
+    if clothing_image is not None:
+
+        st.image(clothing_image, width=250)
+
+        if st.button("analyse garment", type="primary"):
+
+            with st.spinner("analysing your garment..."):
+
+                try:
+                    image = Image.open(
+                        clothing_image
+                    ).convert("RGB")
+
+                    predictions = classify_garment(image)
+
+                    st.session_state["garment_category"] = predictions["category"]
+                    st.session_state["garment_colour"] = predictions["colour"]
+                    st.session_state["garment_pattern"] = predictions["pattern"]
+                    st.session_state["garment_silhouette"] = predictions["silhouette"]
+                    st.session_state["garment_aesthetic"] = predictions["aesthetic"]
+                    st.session_state["garment_subtype"] = predictions["subtype"]
+                    st.session_state["garment_name"] = predictions["name"]
+                    st.session_state["garment_material"] = predictions["material"]
+
+                    st.success("garment analysis complete!")
+
+                    st.write("**ai-suggested attributes**")
+
+                    st.write("name:", predictions["name"])
+                    st.write("category:", predictions["category"])
+                    st.write("colour:", ", ".join(predictions["colour"]))
+                    st.write("pattern:", predictions["pattern"])
+                    st.write("silhouette:", predictions["silhouette"])
+                    st.write("aesthetic:", ", ".join(predictions["aesthetic"]))
+                    st.write("subtype:", predictions["subtype"])
+                    st.write("suggested material:", ", ".join(predictions["material"]))
+
+                except Exception as error:
+                    st.error(f"analysis failed: {error}")
+
+    clothing_name = st.text_input(
+        "name your clothing item",
+        key="garment_name"
+    )
+
+    category = st.selectbox(
+        "clothing category",
+        [
+            "Tops", "Bottoms", "Dresses",
+            "Outerwear", "Shoes", "Bags",
+            "Jewellery", "Accessories",
+            "Matching Sets"
+        ],
+        key="garment_category"
+    )
+
+    style = st.selectbox(
+        "clothing style",
+        [
+            "Casual", "School", "Going Out",
+            "Dressy", "Versatile"
+        ]
+    )
+
+    colour = st.multiselect(
+        "clothing colours",
+        [
+            "Black", "White", "Grey", "Cream",
+            "Beige", "Brown", "Navy", "Blue",
+            "Pink", "Red", "Burgundy", "Orange",
+            "Yellow", "Green", "Purple",
+            "Silver", "Gold"
+        ],
+        key="garment_colour"
+    )
+
+    pattern = st.selectbox(
+        "pattern",
+        [
+            "Solid", "Striped", "Plaid", "Floral",
+            "Graphic", "Polka Dot", "Animal Print",
+            "Abstract", "Other"
+        ],
+        key="garment_pattern"
+    )
+
+    material = st.multiselect(
+        "material",
+        [
+            "Cotton", "Denim", "Leather", "Linen",
+            "Silk", "Satin", "Wool", "Cashmere",
+            "Polyester", "Suede", "Lace", "Mesh",
+            "Velvet", "Other", "Unknown"
+        ],
+        key="garment_material",
+        help="AI estimates material from appearance. Check your garment label to confirm."
+    )
+
+    silhouette = st.selectbox(
+        "silhouette",
+        [
+            "Fitted", "Relaxed", "Oversized",
+            "Structured", "Flowy", "Other",
+            "Not Applicable"
+        ],
+        key="garment_silhouette"
+    )
+
+    subtype = st.text_input(
+        "garment subtype",
+        placeholder="e.g. baby tee, maxi skirt, loafers",
+        key="garment_subtype"
+    )
+
+    layering_role = st.selectbox(
+        "layering role",
+        [
+            "Not Applicable", "Base Layer",
+            "Middle Layer", "Outer Layer", "Flexible"
+        ]
+    )
+
+    aesthetic = st.multiselect(
+        "associated aesthetics",
+        list(AESTHETICS.keys()),
+        key="garment_aesthetic"
+    )
+
+    season = st.multiselect(
+        "suitable seasons",
+        [
+            "Spring", "Summer", "Fall",
+            "Winter", "All Seasons"
+        ]
+    )
+
+    formality = st.selectbox(
+        "formality",
+        [
+            "Very Casual", "Casual", "Smart Casual",
+            "Semi-Formal", "Formal"
+        ]
+    )
+
+    if st.button("add to wardrobe", type="primary"):
+
+        if clothing_name.strip() and clothing_image is not None:
+
+            item = {
+                "name": clothing_name.strip(),
+                "category": category,
+                "style": style,
+                "colour": colour,
+                "pattern": pattern,
+                "material": material,
+                "silhouette": silhouette,
+                "subtype": subtype,
+                "layering_role": layering_role,
+                "aesthetic": aesthetic,
+                "season": season,
+                "formality": formality,
+                "image": clothing_image.getvalue()
+            }
+
+            st.session_state.wardrobe.append(item)
+            save_wardrobe()
+
+            st.success(f"{clothing_name} added to your wardrobe!")
+
+        else:
+            st.warning(
+                "please enter a name and upload a photo."
+            )
 
 
+with closet_tab:
 
-st.header("Add Clothing")
+    st.header("my closet")
 
-clothing_image = st.file_uploader(
-    "Upload a photo of your clothing item",
-    type=["jpg", "jpeg", "png"]
-)
+    st.caption(
+        f"{len(st.session_state.wardrobe)} pieces in your wardrobe"
+    )
 
+    if not st.session_state.wardrobe:
 
+        st.info(
+            "your wardrobe is empty. add your first item!"
+        )
 
-if clothing_image is not None:
-    st.image(clothing_image, width=250)
-
-    if st.button("Analyse Garment", type="primary"):
-        with st.spinner("Analysing your garment..."):
-            try:
-                image = Image.open(clothing_image).convert("RGB")
-
-                
-                
-                predictions = classify_garment(image)
-
-                st.session_state["garment_category"] = predictions["category"]
-                st.session_state["garment_colour"] = predictions["colour"]
-                st.session_state["garment_pattern"] = predictions["pattern"]
-                st.session_state["garment_silhouette"] = predictions["silhouette"]
-                st.session_state["garment_aesthetic"] = predictions["aesthetic"]
-                st.session_state["garment_subtype"] = predictions["subtype"]
-                st.session_state["garment_name"] = predictions["name"]
-                st.session_state["garment_material"] = predictions["material"]
-
-
-
-
-
-
-                st.success("Garment analysis complete!")
-
-                st.write("**AI-suggested attributes**")
-
-                st.write("Name:", predictions["name"])
-
-                st.write("Category:", predictions["category"])
-
-                st.write("Colour:", ", ".join(predictions["colour"]))
-
-                st.write("Pattern:", predictions["pattern"])
-
-                st.write("Silhouette:", predictions["silhouette"])
-
-                st.write("Aesthetic:", ", ".join(predictions["aesthetic"]))
-
-
-                st.write("Subtype:", predictions["subtype"])
-                st.write("Suggested material:", ", ".join(predictions["material"]))
-
-            except Exception as error:
-                st.error(f"Analysis failed: {error}")
-
-
-
-clothing_name = st.text_input(
-    "Name your clothing item",
-    key="garment_name"
-)
-
-
-category = st.selectbox(
-    "Clothing category",
-    [
-        "Tops",
-        "Bottoms",
-        "Dresses",
-        "Outerwear",
-        "Shoes",
-        "Bags",
-        "Jewellery",
-        "Accessories",
-        "Matching Sets"
-    ],
-    key="garment_category"
-)
-
-style = st.selectbox(
-    "Clothing style",
-    ["Casual", "School", "Going Out", "Dressy", "Versatile"]
-)
-
-colour = st.multiselect(
-    "Clothing colours",
-    [
-        "Black", "White", "Grey", "Cream", "Beige",
-        "Brown", "Navy", "Blue", "Pink", "Red",
-        "Burgundy", "Orange", "Yellow", "Green",
-        "Purple", "Silver", "Gold"
-    ],
-    key="garment_colour"
-)
-
-pattern = st.selectbox(
-    "Pattern",
-    [
-        "Solid", "Striped", "Plaid", "Floral",
-        "Graphic", "Polka Dot", "Animal Print",
-        "Abstract", "Other"
-    ],
-    key="garment_pattern"
-)
-
-
-material = st.multiselect(
-    "Material",
-    [
-        "Cotton", "Denim", "Leather", "Linen",
-        "Silk", "Satin", "Wool", "Cashmere",
-        "Polyester", "Suede", "Lace", "Mesh",
-        "Velvet", "Other", "Unknown"
-    ],
-    key="garment_material",
-    help="AI estimates material from appearance. Check your garment label to confirm."
-)
-
-
-silhouette = st.selectbox(
-    "Silhouette",
-    [
-        "Fitted", "Relaxed", "Oversized",
-        "Structured", "Flowy", "Other",
-        "Not Applicable"
-    ],
-    key="garment_silhouette"
-)
-
-
-subtype = st.text_input(
-    "Garment subtype",
-    placeholder="e.g. Baby tee, maxi skirt, loafers",
-    key="garment_subtype"
-)
-
-
-layering_role = st.selectbox(
-    "Layering role",
-    [
-        "Not Applicable",
-        "Base Layer",
-        "Middle Layer",
-        "Outer Layer",
-        "Flexible"
-    ],
-    help="Choose how this garment can be layered."
-)
-
-
-aesthetic = st.multiselect(
-    "Associated aesthetics",
-    list(AESTHETICS.keys()),
-    key="garment_aesthetic"
-)
-
-season = st.multiselect(
-    "Suitable seasons",
-    ["Spring", "Summer", "Fall", "Winter", "All Seasons"]
-)
-
-formality = st.selectbox(
-    "Formality",
-    [
-        "Very Casual", "Casual", "Smart Casual",
-        "Semi-Formal", "Formal"
-    ]
-)
-
-
-if st.button("Add to Wardrobe", type="primary"):
-    if clothing_name.strip() and clothing_image is not None:
-        image_data = clothing_image.getvalue()
-
-        item = {
-            "name": clothing_name.strip(),
-            "category": category,
-            "style": style,
-            "colour": colour,
-            "pattern": pattern,
-            "material": material,
-            "silhouette": silhouette,
-            "subtype": subtype,
-            "layering_role": layering_role,
-            "aesthetic": aesthetic,
-            "season": season,
-            "formality": formality,
-            "image": image_data
-        }
-        st.session_state.wardrobe.append(item)
-        save_wardrobe()
-
-        st.success(f"{clothing_name} added to your wardrobe!")
     else:
-        st.warning("Please enter a name and upload a photo.")
+
+        columns = st.columns(3)
+
+        for index, item in enumerate(
+            st.session_state.wardrobe
+        ):
+
+            with columns[index % 3]:
+
+                st.image(item["image"], width="stretch")
+
+                st.write(item["name"])
+                st.caption(item["category"])
+
+                if st.button(
+                    "delete",
+                    key=f"delete_{index}"
+                ):
+
+                    st.session_state.wardrobe.pop(index)
+                    save_wardrobe()
+                    st.rerun()
 
 
-st.divider()
-st.header("My Closet")
+with stylist_tab:
 
-if not st.session_state.wardrobe:
-    st.info("Your wardrobe is empty. Add your first item!")
-else:
-    columns = st.columns(3)
+    st.header("your personal stylist")
 
-    for index, item in enumerate(st.session_state.wardrobe):
-        with columns[index % 3]:
-            st.image(item["image"], width="stretch")
-            st.write(item["name"])
-            st.caption(item["category"])
-
-            if st.button("Delete", key=f"delete_{index}"):
-                st.session_state.wardrobe.pop(index)
-                save_wardrobe()
-                st.rerun()
-
-st.divider()
-st.header("Your Personal Stylist")
-st.write("Discover three curated looks from your own wardrobe.")
-
-target_aesthetic = st.selectbox(
-    "Choose your aesthetic",
-    list(AESTHETICS.keys())
-)
-
-occasion = st.selectbox(
-    "What are you dressing for?",
-    ["Casual", "School", "Going Out", "Dressy"]
-)
-
-
-
-with st.expander("Advanced Styling Preferences"):
-
-    preferred_season = st.selectbox(
-        "Season",
-        ["Any Season", "Spring", "Summer", "Fall", "Winter"]
+    st.write(
+        "discover three curated looks from your own wardrobe."
     )
 
-    available_colours = [
-        "Black", "White", "Grey", "Cream", "Beige",
-        "Brown", "Navy", "Blue", "Pink", "Red",
-        "Burgundy", "Orange", "Yellow", "Green",
-        "Purple", "Silver", "Gold"
-    ]
-
-    preferred_colours = st.multiselect(
-        "Preferred colours",
-        available_colours
+    target_aesthetic = st.selectbox(
+        "choose your aesthetic",
+        list(AESTHETICS.keys())
     )
 
-    excluded_colours = st.multiselect(
-        "Colours to avoid",
-        available_colours
+    occasion = st.selectbox(
+        "what are you dressing for?",
+        ["Casual", "School", "Going Out", "Dressy"]
     )
 
-    preferred_formality = st.selectbox(
-        "Preferred formality",
-        ["Any", "Very Casual", "Casual",
-         "Smart Casual", "Semi-Formal", "Formal"]
-    )
+    with st.expander("advanced styling preferences"):
 
-    wardrobe_options = st.session_state.wardrobe
-
-    selected_piece = st.selectbox(
-        "Style around a specific piece",
-        options=[-1] + list(range(len(wardrobe_options))),
-        format_func=lambda i: (
-            "No specific piece"
-            if i == -1
-            else wardrobe_options[i]["name"]
-        )
-    )
-
-    surprise_me = st.checkbox("Surprise me")
-
-    include_layering = st.checkbox(
-        "Include layering",
-        value=True
-    )
-
-    rediscover = st.checkbox(
-        "Rediscover my wardrobe",
-        disabled=True,
-        help="Coming soon with wardrobe usage tracking."
-    )
-
-if st.button("Curate My Looks", type="primary"):
-
-    
-    wardrobe = [
-        item for item in st.session_state.wardrobe
-        if matches_preferences(
-            item,
-            preferred_season,
-            excluded_colours
-        )
-    ]
-
-    if surprise_me:
-        target_aesthetic = random.choice(
-            list(AESTHETICS.keys())
+        preferred_season = st.selectbox(
+            "season",
+            [
+                "Any Season", "Spring",
+                "Summer", "Fall", "Winter"
+            ]
         )
 
+        available_colours = [
+            "Black", "White", "Grey", "Cream",
+            "Beige", "Brown", "Navy", "Blue",
+            "Pink", "Red", "Burgundy", "Orange",
+            "Yellow", "Green", "Purple",
+            "Silver", "Gold"
+        ]
 
-    tops = [i for i in wardrobe if i["category"] == "Tops"]
-    bottoms = [i for i in wardrobe if i["category"] == "Bottoms"]
-    shoes = [i for i in wardrobe if i["category"] == "Shoes"]
-    dresses = [i for i in wardrobe if i["category"] == "Dresses"]
-    sets = [i for i in wardrobe if i["category"] == "Matching Sets"]
-
-    outfits = []
-
-    outfits.extend(product(tops, bottoms, shoes))
-    outfits.extend(product(dresses, shoes))
-    outfits.extend(product(sets, shoes))
-    
-    required_piece = (
-        st.session_state.wardrobe[selected_piece]
-        if selected_piece != -1
-        else None
-    )
-
-    outfits = [
-        enhance_outfit(
-            outfit,
-            wardrobe,
-            target_aesthetic,
-            occasion,
-            include_layering,
-            required_piece,
-            preferred_colours,
-            preferred_formality
+        preferred_colours = st.multiselect(
+            "preferred colours",
+            available_colours
         )
-        for outfit in outfits
-    ]
 
-    if required_piece is not None:
-        outfits = [
-            outfit for outfit in outfits
-            if any(
-                item is required_piece
-                for item in outfit
+        excluded_colours = st.multiselect(
+            "colours to avoid",
+            available_colours
+        )
+
+        preferred_formality = st.selectbox(
+            "preferred formality",
+            [
+                "Any", "Very Casual", "Casual",
+                "Smart Casual", "Semi-Formal", "Formal"
+            ]
+        )
+
+        wardrobe_options = st.session_state.wardrobe
+
+        selected_piece = st.selectbox(
+            "style around a specific piece",
+            options=[-1] + list(range(len(wardrobe_options))),
+            format_func=lambda i: (
+                "no specific piece"
+                if i == -1
+                else wardrobe_options[i]["name"]
+            )
+        )
+
+        surprise_me = st.checkbox("surprise me")
+
+        include_layering = st.checkbox(
+            "include layering",
+            value=True
+        )
+
+        rediscover = st.checkbox(
+            "rediscover my wardrobe",
+            disabled=True,
+            help="coming soon with wardrobe usage tracking."
+        )
+
+    if st.button("curate my looks", type="primary"):
+
+        wardrobe = [
+            item for item in st.session_state.wardrobe
+            if matches_preferences(
+                item,
+                preferred_season,
+                excluded_colours
             )
         ]
 
+        if surprise_me:
+            target_aesthetic = random.choice(
+                list(AESTHETICS.keys())
+            )
 
-    if outfits:
-        
-        ranked_outfits = sorted(
-            outfits,
-            key=lambda outfit: score_personalized_outfit(
-                outfit,
-                target_aesthetic,
-                occasion,
-                preferred_colours,
-                preferred_formality
-            ),
-            reverse=True
+        tops = [
+            i for i in wardrobe
+            if i["category"] == "Tops"
+        ]
+
+        bottoms = [
+            i for i in wardrobe
+            if i["category"] == "Bottoms"
+        ]
+
+        shoes = [
+            i for i in wardrobe
+            if i["category"] == "Shoes"
+        ]
+
+        dresses = [
+            i for i in wardrobe
+            if i["category"] == "Dresses"
+        ]
+
+        sets = [
+            i for i in wardrobe
+            if i["category"] == "Matching Sets"
+        ]
+
+        outfits = []
+
+        outfits.extend(product(tops, bottoms, shoes))
+        outfits.extend(product(dresses, shoes))
+        outfits.extend(product(sets, shoes))
+
+        required_piece = (
+            st.session_state.wardrobe[selected_piece]
+            if selected_piece != -1
+            else None
         )
 
-        
-        diverse_outfits = select_diverse_outfits(
-            ranked_outfits,
-            target_aesthetic,
-            occasion,
-            preferred_colours=preferred_colours,
-            preferred_formality=preferred_formality
-        )
-
-        
-        st.subheader("Your Curated Lookbook")
-
-        for rank, outfit in enumerate(diverse_outfits, start=1):
-
-            
-            score = score_personalized_outfit(
+        outfits = [
+            enhance_outfit(
                 outfit,
+                wardrobe,
                 target_aesthetic,
                 occasion,
+                include_layering,
+                required_piece,
                 preferred_colours,
                 preferred_formality
             )
+            for outfit in outfits
+        ]
 
+        if required_piece is not None:
 
-            st.markdown(f"### LOOK 0{rank}")
-            st.write(f"Aesthetic: {target_aesthetic}")
-            
-            st.write(f"Styling match: {score}%")
-            st.progress(score / 100)
+            outfits = [
+                outfit for outfit in outfits
+                if any(
+                    item is required_piece
+                    for item in outfit
+                )
+            ]
 
-            with st.expander("Why this outfit works"):
-                explanations = explain_outfit(
+        if outfits:
+
+            ranked_outfits = sorted(
+                outfits,
+                key=lambda outfit: score_personalized_outfit(
                     outfit,
                     target_aesthetic,
-                    occasion
+                    occasion,
+                    preferred_colours,
+                    preferred_formality
+                ),
+                reverse=True
+            )
+
+            diverse_outfits = select_diverse_outfits(
+                ranked_outfits,
+                target_aesthetic,
+                occasion,
+                preferred_colours=preferred_colours,
+                preferred_formality=preferred_formality
+            )
+
+            st.subheader("your curated lookbook")
+
+            for rank, outfit in enumerate(
+                diverse_outfits, start=1
+            ):
+
+                score = score_personalized_outfit(
+                    outfit,
+                    target_aesthetic,
+                    occasion,
+                    preferred_colours,
+                    preferred_formality
                 )
 
-                for explanation in explanations:
-                    st.write("• " + explanation)
+                st.markdown(f"### look 0{rank}")
+                st.write(f"aesthetic: {target_aesthetic}")
+                st.write(f"styling match: {score}%")
 
-            columns = st.columns(len(outfit))
+                st.progress(score / 100)
 
-            for index, item in enumerate(outfit):
-                with columns[index]:
-                    st.image(item["image"], width="stretch")
-                    st.write(item["name"])
-                    st.caption(item["category"])
+                with st.expander("why this outfit works"):
 
-            st.divider()
+                    explanations = explain_outfit(
+                        outfit,
+                        target_aesthetic,
+                        occasion
+                    )
 
-    
-    else:
-        st.warning(
-            "No outfits match your current preferences. "
-            "Try adjusting your filters or adding more "
-            "pieces to your wardrobe."
-        )
+                    for explanation in explanations:
+                        st.write("• " + explanation)
+
+                columns = st.columns(len(outfit))
+
+                for index, item in enumerate(outfit):
+
+                    with columns[index]:
+
+                        st.image(
+                            item["image"],
+                            width="stretch"
+                        )
+
+                        st.write(item["name"])
+                        st.caption(item["category"])
+
+                st.divider()
+
+        else:
+
+            st.warning(
+                "no outfits match your current preferences. "
+                "try adjusting your filters or adding more "
+                "pieces to your wardrobe."
+            )
