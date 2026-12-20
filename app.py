@@ -975,7 +975,7 @@ clothing_image = st.file_uploader(
 if clothing_image is not None:
     st.image(clothing_image, width=250)
 
-    if st.button("Analyse Garment"):
+    if st.button("Analyse Garment", type="primary"):
         with st.spinner("Analysing your garment..."):
             try:
                 image = Image.open(clothing_image).convert("RGB")
@@ -1136,7 +1136,7 @@ formality = st.selectbox(
 )
 
 
-if st.button("Add to Wardrobe"):
+if st.button("Add to Wardrobe", type="primary"):
     if clothing_name.strip() and clothing_image is not None:
         image_data = clothing_image.getvalue()
 
@@ -1253,7 +1253,7 @@ with st.expander("Advanced Styling Preferences"):
         help="Coming soon with wardrobe usage tracking."
     )
 
-if st.button("Curate My Looks"):
+if st.button("Curate My Looks", type="primary"):
 
     
     wardrobe = [
