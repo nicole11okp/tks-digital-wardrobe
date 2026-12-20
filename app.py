@@ -1299,14 +1299,45 @@ with closet_tab:
 
     else:
 
+                search_query = st.text_input(
+            "search your wardrobe",
+            placeholder="e.g. jeans, cardigan, sneakers"
+        )
+
+        category_filter = st.selectbox(
+            "filter by category",
+            ["All Categories"] + list(GARMENT_SUBTYPES.keys())
+        )
+
+        filtered_items = [
+            (index, item)
+            for index, item in enumerate(st.session_state.wardrobe)
+            if (
+                category_filter == "All Categories"
+                or item["category"] == category_filter
+            )
+            and (
+                search_query.strip().lower() in item["name"].lower()
+                or search_query.strip().lower() in item.get("subtype", "").lower()
+            )
+        ]
+
+        st.caption(
+            f"showing {len(filtered_items)} of "
+            f"{len(st.session_state.wardrobe)} pieces"
+        )
+
+        if not filtered_items:
+            st.info("no pieces match your search.")
+
         columns = st.columns(3)
 
-        for index, item in enumerate(st.session_state.wardrobe):
+        for display_index, (index, item) in enumerate(filtered_items):
 
             item.setdefault("id", str(uuid.uuid4()))
             item_id = item["id"]
 
-            with columns[index % 3]:
+            with columns[display_index % 3]:
 
                 st.image(item["image"], width="stretch")
                 st.write(item["name"])
