@@ -1299,7 +1299,7 @@ with closet_tab:
 
     else:
 
-                search_query = st.text_input(
+        search_query = st.text_input(
             "search your wardrobe",
             placeholder="e.g. jeans, cardigan, sneakers"
         )
