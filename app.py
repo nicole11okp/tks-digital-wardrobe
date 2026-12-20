@@ -10,7 +10,7 @@ from transformers import CLIPProcessor, CLIPModel
 from PIL import Image
 
 st.set_page_config(
-    page_title="RE:STYLE",
+    page_title="restyled.",
     page_icon="👠",
     layout="wide"
 )
@@ -958,7 +958,7 @@ if "wardrobe" not in st.session_state:
     st.session_state.wardrobe = []
 
 
-st.title("RE:STYLE")
+st.title("restyled.")
 st.write("Shop your closet, not the trend cycle.")
 
 
