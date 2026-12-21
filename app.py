@@ -1,6 +1,8 @@
 
 import streamlit as st
 import json
+import base64
+from io import BytesIO
 import random
 from itertools import product
 import uuid
@@ -1019,14 +1021,106 @@ def classify_garment(image):
 
 
 
-def load_wardrobe():
-    if DATA_FILE.exists():
-        return json.loads(DATA_FILE.read_text())
-    return []
-
-
 def save_wardrobe():
-    pass
+    st.session_state.pop("closet_backup", None)
+
+
+def export_wardrobe():
+    exported_items = []
+
+    for item in st.session_state.wardrobe:
+
+        exported_item = item.copy()
+
+        exported_item["image"] = base64.b64encode(
+            item["image"]
+        ).decode("ascii")
+
+        exported_items.append(exported_item)
+
+    backup = {
+        "app": "restyled.",
+        "version": 1,
+        "items": exported_items
+    }
+
+    return json.dumps(backup).encode("utf-8")
+
+
+def import_wardrobe(uploaded_file):
+
+    if uploaded_file.size > 50 * 1024 * 1024:
+        raise ValueError("backup exceeds 50 MB.")
+
+    data = json.loads(uploaded_file.getvalue())
+
+    if (
+        not isinstance(data, dict)
+        or data.get("app") != "restyled."
+        or data.get("version") != 1
+    ):
+        raise ValueError("invalid wardrobe backup.")
+
+    items = data.get("items")
+
+    if not isinstance(items, list) or len(items) > 500:
+        raise ValueError("invalid wardrobe contents.")
+
+    restored_items = []
+
+    for item in items:
+
+        if not isinstance(item, dict):
+            raise ValueError("invalid clothing item.")
+
+        if item.get("category") not in GARMENT_SUBTYPES:
+            raise ValueError("invalid clothing category.")
+
+        for field in [
+            "name", "category", "style",
+            "pattern", "silhouette", "subtype",
+            "layering_role", "formality", "image"
+        ]:
+            if not isinstance(item.get(field), str):
+                raise ValueError("invalid item details.")
+
+        if not item["name"].strip():
+            raise ValueError("missing item name.")
+
+        for field in [
+            "colour", "material",
+            "aesthetic", "season"
+        ]:
+            values = item.get(field)
+
+            if not isinstance(values, list) or not all(
+                isinstance(value, str)
+                for value in values
+            ):
+                raise ValueError("invalid item attributes.")
+
+        image_bytes = base64.b64decode(
+            item["image"],
+            validate=True
+        )
+
+        with Image.open(BytesIO(image_bytes)) as photo:
+
+            if photo.format not in ("JPEG", "PNG"):
+                raise ValueError("unsupported image.")
+
+            if photo.width * photo.height > 25000000:
+                raise ValueError("image is too large.")
+
+            photo.verify()
+
+        restored_item = item.copy()
+        restored_item["image"] = image_bytes
+        restored_item["id"] = str(uuid.uuid4())
+
+        restored_items.append(restored_item)
+
+    return restored_items
 
 
 if "wardrobe" not in st.session_state:
@@ -1364,6 +1458,113 @@ with closet_tab:
     st.caption(
         f"{len(st.session_state.wardrobe)} pieces in your wardrobe"
     )
+
+    with st.expander("save & restore your closet"):
+
+        st.write("**export my closet**")
+
+        st.caption(
+            "download your wardrobe, including your photos "
+            "and clothing details, to keep for next time."
+        )
+
+        if st.session_state.wardrobe:
+
+            if st.button("prepare my backup"):
+
+                backup = export_wardrobe()
+
+                if len(backup) > 50 * 1024 * 1024:
+                    st.warning("your backup exceeds 50 MB.")
+
+                elif len(st.session_state.wardrobe) > 500:
+                    st.warning("your closet exceeds 500 items.")
+
+                else:
+                    try:
+                        check = BytesIO(backup)
+                        check.size = len(backup)
+                        import_wardrobe(check)
+                        st.session_state.closet_backup = backup
+
+                    except Exception:
+                        st.error("could not verify your backup.")
+
+            if "closet_backup" in st.session_state:
+
+                st.download_button(
+                    label="download my closet",
+                    data=st.session_state.closet_backup,
+                    file_name="restyled-closet.json",
+                    mime="application/json",
+                    type="primary"
+                )
+
+        else:
+            st.caption("add some pieces to export your closet.")
+
+        st.divider()
+
+        st.write("**import my closet**")
+
+        st.caption(
+            "restore a previously downloaded restyled. wardrobe."
+        )
+
+        if "restore_version" not in st.session_state:
+            st.session_state.restore_version = 0
+
+        backup_file = st.file_uploader(
+            "upload your saved closet",
+            type=["json"],
+            key=f"restore_{st.session_state.restore_version}"
+        )
+
+        if backup_file is not None:
+
+            confirmed = True
+
+            if st.session_state.wardrobe:
+
+                st.warning(
+                    "restoring a backup will replace your current closet."
+                )
+
+                confirmed = st.checkbox(
+                    "i understand and want to replace my closet",
+                    key=f"confirm_restore_{st.session_state.restore_version}"
+                )
+
+            if st.button(
+                "restore my closet",
+                type="primary",
+                disabled=not confirmed
+            ):
+
+                try:
+                    restored = import_wardrobe(backup_file)
+
+                    if not restored:
+                        raise ValueError("empty backup")
+
+                except Exception:
+                    st.error(
+                        "could not restore this file. "
+                        "please upload a valid restyled. backup."
+                    )
+
+                else:
+                    st.session_state.wardrobe = restored
+
+                    save_wardrobe()
+
+                    st.session_state.restore_version += 1
+
+                    st.session_state.closet_notice = (
+                        f"successfully restored {len(restored)} pieces!"
+                    )
+
+                    st.rerun()
 
     if "closet_notice" in st.session_state:
         st.success(st.session_state.pop("closet_notice"))
