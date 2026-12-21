@@ -754,24 +754,70 @@ GARMENT_SUBTYPES = {
 }
 
 
-def classify_attribute(image, labels, descriptions):
+def encode_garment_image(image):
     import torch
 
     processor, model = load_vision_model()
 
     inputs = processor(
-        text=descriptions,
         images=image,
-        return_tensors="pt",
-        padding=True
+        return_tensors="pt"
     )
 
     with torch.inference_mode():
-        outputs = model(**inputs)
+        features = model.get_image_features(
+            pixel_values=inputs["pixel_values"]
+        )
 
-    probabilities = outputs.logits_per_image.softmax(dim=1)
+        if hasattr(features, "pooler_output"):
+            features = features.pooler_output
 
-    best_index = probabilities.argmax(dim=1).item()
+        features = torch.nn.functional.normalize(
+            features, dim=-1
+        )
+
+    return features
+
+
+@st.cache_resource(max_entries=64)
+def encode_descriptions(descriptions):
+    import torch
+
+    processor, model = load_vision_model()
+
+    inputs = processor(
+        text=list(descriptions),
+        return_tensors="pt",
+        padding=True,
+        truncation=True
+    )
+
+    with torch.inference_mode():
+        features = model.get_text_features(
+            input_ids=inputs["input_ids"],
+            attention_mask=inputs["attention_mask"]
+        )
+
+        if hasattr(features, "pooler_output"):
+            features = features.pooler_output
+
+        features = torch.nn.functional.normalize(
+            features, dim=-1
+        )
+
+    return features
+
+
+def classify_attribute(image, labels, descriptions):
+    import torch
+
+    text_features = encode_descriptions(
+        tuple(descriptions)
+    )
+
+    with torch.inference_mode():
+        scores = image @ text_features.T
+        best_index = scores.argmax(dim=1).item()
 
     return labels[best_index]
 
@@ -789,7 +835,7 @@ def generate_garment_name(colour, pattern, subtype):
 
 
 def classify_garment(image):
-
+    image = encode_garment_image(image)
     categories = [
         "Tops",
         "Bottoms",
