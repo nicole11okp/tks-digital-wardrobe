@@ -76,6 +76,51 @@ h3 {
 hr {
     border-color: #E4DBD3 !important;
 }
+
+/* remove heading link icons */
+
+[data-testid="stHeaderActionElements"] {
+    display: none !important;
+}
+
+/* reduce empty space above the logo */
+
+.block-container {
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
+}
+
+/* improve caption readability */
+
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] p {
+    color: #70635B !important;
+    opacity: 1 !important;
+}
+
+/* soften clothing cards */
+
+[data-testid="stColumn"]
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E9E1D9 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 3px 12px rgba(48, 41, 35, 0.04);
+}
+
+/* refine navigation tabs */
+
+.stTabs [data-baseweb="tab"] {
+    font-weight: 500 !important;
+    letter-spacing: 0.3px;
+}
+
+/* soften image corners */
+
+[data-testid="stImage"] img {
+    border-radius: 12px !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
