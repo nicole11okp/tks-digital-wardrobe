@@ -5,8 +5,6 @@ import random
 from itertools import product
 import uuid
 from pathlib import Path
-import torch
-from transformers import CLIPProcessor, CLIPModel
 from PIL import Image
 
 st.set_page_config(
@@ -679,6 +677,8 @@ def explain_outfit(outfit, target_aesthetic, occasion):
 
 @st.cache_resource
 def load_vision_model():
+    from transformers import CLIPProcessor, CLIPModel
+
     model_name = "openai/clip-vit-base-patch32"
 
     processor = CLIPProcessor.from_pretrained(
@@ -755,6 +755,7 @@ GARMENT_SUBTYPES = {
 
 
 def classify_attribute(image, labels, descriptions):
+    import torch
 
     processor, model = load_vision_model()
 
