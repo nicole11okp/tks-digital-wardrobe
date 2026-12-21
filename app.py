@@ -150,10 +150,20 @@ def remove_clothing_background(image_bytes):
             Image.Resampling.LANCZOS
         )
 
-        result = remove(
+        mask = remove(
             image,
-            session=session
-        ).convert("RGBA")
+            session=session,
+            only_mask=True
+        ).convert("L")
+
+        mask = mask.point(
+            lambda p: 0 if p < 60
+            else 255 if p > 220
+            else int((p - 60) * 255 / 160)
+        )
+
+        result = image.copy()
+        result.putalpha(mask)
 
         bounds = result.getchannel("A").getbbox()
 
