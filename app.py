@@ -825,11 +825,22 @@ def classify_garment(image):
         "Silver", "Gold"
     ]
 
+    colour_subjects = {
+        "Shoes": "the upper part of the shoes",
+        "Bags": "the main body of the bag",
+        "Jewellery": "the jewellery",
+        "Accessories": "the accessory"
+    }
+
+    colour_subject = colour_subjects.get(
+        category, "the garment fabric"
+    )
+
     colour = classify_attribute(
         image,
         colours,
         [
-            f"a fashion item that is predominantly {c.lower()} in colour"
+            f"a product photo where {colour_subject} is {c.lower()}"
             for c in colours
         ]
     )
