@@ -14,6 +14,70 @@ st.set_page_config(
     page_icon="👠",
     layout="wide"
 )
+st.markdown("""
+<style>
+
+h1 {
+    font-family: Georgia, 'Times New Roman', serif !important;
+    font-size: clamp(60px, 8vw, 100px) !important;
+    font-weight: 400 !important;
+    font-style: italic !important;
+    letter-spacing: -3px !important;
+    color: #763945 !important;
+    line-height: 1.15 !important;
+    padding-bottom: 8px !important;
+}
+
+h2 {
+    font-family: Georgia, 'Times New Roman', serif !important;
+    font-size: 36px !important;
+    font-weight: 400 !important;
+    letter-spacing: -1px !important;
+    color: #302923 !important;
+}
+
+h3 {
+    font-family: Georgia, 'Times New Roman', serif !important;
+    font-size: 28px !important;
+    font-weight: 400 !important;
+    color: #302923 !important;
+}
+.stApp {
+    background-color: #FAF8F5;
+}
+
+.stButton > button {
+    border-radius: 10px !important;
+    font-weight: 500 !important;
+    padding: 10px 22px !important;
+    transition: all 0.2s ease;
+}
+
+.stButton > button[kind="primary"] {
+    background-color: #763945 !important;
+    border: 1px solid #763945 !important;
+    color: white !important;
+}
+
+.stButton > button[kind="primary"]:hover {
+    background-color: #5E2D37 !important;
+    border-color: #5E2D37 !important;
+}
+
+[data-testid="stExpander"] details {
+    border-radius: 12px !important;
+    border-color: #E4DBD3 !important;
+}
+
+[data-testid="stCaptionContainer"] {
+    color: #80736A !important;
+}
+
+hr {
+    border-color: #E4DBD3 !important;
+}
+</style>
+""", unsafe_allow_html=True)
 
 DATA_FILE = Path("wardrobe.json")
 IMAGE_FOLDER = Path("wardrobe_images")
