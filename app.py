@@ -1333,10 +1333,17 @@ if "wardrobe" not in st.session_state:
 st.title("restyled.")
 st.write("shop your closet, not the trend cycle.")
 
-add_tab, closet_tab, stylist_tab = st.tabs([
+if "saved_outfits" not in st.session_state:
+    st.session_state.saved_outfits = []
+
+if "generated_outfits" not in st.session_state:
+    st.session_state.generated_outfits = []
+
+add_tab, closet_tab, stylist_tab, lookbook_tab = st.tabs([
     "add clothing",
     "my closet",
-    "personal stylist"
+    "personal stylist",
+    "my lookbook"
 ])
 
 with add_tab:
@@ -2193,19 +2200,42 @@ with stylist_tab:
                 preferred_formality=preferred_formality
             )
 
-            st.subheader("your curated lookbook")
+            st.session_state.generated_outfits = [
+                {
+                    "items": outfit,
+                    "aesthetic": target_aesthetic,
+                    "occasion": occasion,
+                    "score": score_personalized_outfit(
+                        outfit,
+                        target_aesthetic,
+                        occasion,
+                        preferred_colours,
+                        preferred_formality
+                    )
+                }
+                for outfit in diverse_outfits
+            ]
 
-            for rank, outfit in enumerate(
-                diverse_outfits, start=1
-            ):
+        else:
+            st.session_state.generated_outfits = []
+            st.warning(
+                "no outfits match your current preferences. "
+                "try adjusting your filters or adding more pieces."
+            )
 
-                score = score_personalized_outfit(
-                    outfit,
-                    target_aesthetic,
-                    occasion,
-                    preferred_colours,
-                    preferred_formality
-                )
+    if st.session_state.generated_outfits:
+
+        st.subheader("your curated lookbook")
+
+        for rank, look in enumerate(
+            st.session_state.generated_outfits, start=1
+        ):
+
+                outfit = look["items"]
+                target_aesthetic = look["aesthetic"]
+                occasion = look["occasion"]
+                score = look["score"]
+
 
                 st.markdown(
                     f"""
@@ -2284,12 +2314,133 @@ with stylist_tab:
                     for explanation in explanations:
                         st.write("• " + explanation)
 
+                for piece in outfit:
+                    piece.setdefault("id", str(uuid.uuid4()))
+
+                outfit_signature = tuple(
+                    sorted(piece["id"] for piece in outfit)
+                )
+
+                already_saved = any(
+                    saved["signature"] == outfit_signature
+                    for saved in st.session_state.saved_outfits
+                )
+
+                if already_saved:
+
+                    st.button(
+                        "♥ saved to lookbook",
+                        key=f"saved_look_{rank}",
+                        disabled=True
+                    )
+
+                else:
+
+                    if st.button(
+                        "♡ save outfit",
+                        key=f"save_look_{rank}"
+                    ):
+
+                        st.session_state.saved_outfits.append({
+                            "id": str(uuid.uuid4()),
+                            "signature": outfit_signature,
+                            "items": list(outfit),
+                            "aesthetic": target_aesthetic,
+                            "occasion": occasion,
+                            "score": score
+                        })
+
+                        save_wardrobe()
+                        st.rerun()
+
                 st.divider()
 
-        else:
+with lookbook_tab:
 
-            st.warning(
-                "no outfits match your current preferences. "
-                "try adjusting your filters or adding more "
-                "pieces to your wardrobe."
-            )
+    st.header("my lookbook")
+
+    st.caption(
+        f"{len(st.session_state.saved_outfits)} saved looks"
+    )
+
+    if not st.session_state.saved_outfits:
+
+        st.info(
+            "your lookbook is waiting. save outfits from "
+            "your personal stylist to revisit them here."
+        )
+
+    else:
+
+        for rank, look in enumerate(
+            reversed(st.session_state.saved_outfits),
+            start=1
+        ):
+
+            outfit = look["items"]
+
+            with st.container(border=True):
+
+                st.markdown(
+                    f"### look {rank:02d}"
+                )
+
+                st.caption(
+                    f"{look['aesthetic']} · "
+                    f"{look['occasion']} · "
+                    f"{look['score']:.1f}% match"
+                )
+
+                columns = st.columns(len(outfit))
+
+                for index, item in enumerate(outfit):
+
+                    with columns[index]:
+
+                        st.image(
+                            format_clothing_image(
+                                item["image"]
+                            ),
+                            width="stretch"
+                        )
+
+                        st.markdown(
+                            f"**{item['name']}**"
+                        )
+
+                        st.caption(
+                            " · ".join(
+                                [item["category"].lower()]
+                                + [
+                                    c.lower()
+                                    for c in item.get(
+                                        "colour", []
+                                    )
+                                ]
+                            )
+                        )
+
+                with st.expander("why this outfit works"):
+
+                    explanations = explain_outfit(
+                        outfit,
+                        look["aesthetic"],
+                        look["occasion"]
+                    )
+
+                    for explanation in explanations:
+                        st.write("• " + explanation)
+
+                if st.button(
+                    "♡ remove from lookbook",
+                    key=f"remove_look_{look['id']}"
+                ):
+
+                    st.session_state.saved_outfits = [
+                        saved
+                        for saved in st.session_state.saved_outfits
+                        if saved["id"] != look["id"]
+                    ]
+
+                    save_wardrobe()
+                    st.rerun()
