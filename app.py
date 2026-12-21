@@ -128,6 +128,46 @@ DATA_FILE = Path("wardrobe.json")
 IMAGE_FOLDER = Path("wardrobe_images")
 IMAGE_FOLDER.mkdir(exist_ok=True)
 
+@st.cache_resource
+def load_background_model():
+    from rembg import new_session
+
+    return new_session("u2netp")
+
+
+def remove_clothing_background(image_bytes):
+    from rembg import remove
+
+    session = load_background_model()
+
+    with Image.open(BytesIO(image_bytes)) as original:
+
+        image = ImageOps.exif_transpose(original)
+        image = image.convert("RGBA")
+
+        image.thumbnail(
+            (1024, 1024),
+            Image.Resampling.LANCZOS
+        )
+
+        result = remove(
+            image,
+            session=session
+        ).convert("RGBA")
+
+        bounds = result.getchannel("A").getbbox()
+
+        if bounds:
+            result = result.crop(bounds)
+        else:
+            return image_bytes
+
+        output = BytesIO()
+
+        result.save(output, format="PNG")
+
+        return output.getvalue()
+
 def format_clothing_image(image_bytes):
 
     with Image.open(BytesIO(image_bytes)) as original:
@@ -1278,6 +1318,16 @@ with add_tab:
 
         st.caption("add up to 5 pieces at once.")
 
+        remove_bulk_background = st.checkbox(
+            "remove backgrounds automatically",
+            value=True,
+            key="remove_bulk_background",
+            help="isolate your clothing from the background for a cleaner digital closet.",
+            on_change=lambda: st.session_state.update(
+                bulk_pending=[]
+            )
+        )
+
         if "bulk_pending" not in st.session_state:
             st.session_state.bulk_pending = []
 
@@ -1323,8 +1373,23 @@ with add_tab:
                             f"analysing item {index + 1} of {len(bulk_images)}..."
                         ):
 
+                            original_bytes = uploaded_image.getvalue()
+                            processed_bytes = original_bytes
+
+                            if remove_bulk_background:
+                                try:
+                                    processed_bytes = remove_clothing_background(
+                                        original_bytes
+                                    )
+
+                                except Exception:
+                                    st.warning(
+                                        "background removal failed. "
+                                        "using original photo."
+                                    )
+
                             image = Image.open(
-                                uploaded_image
+                                BytesIO(original_bytes)
                             ).convert("RGB")
 
                             predictions = classify_garment(image)
@@ -1336,7 +1401,12 @@ with add_tab:
                                 "layering_role": "Not Applicable",
                                 "season": [],
                                 "formality": "Casual",
-                                "image": uploaded_image.getvalue()
+                                "image": processed_bytes,
+                                "original_image": (
+                                    base64.b64encode(original_bytes).decode("ascii")
+                                    if processed_bytes != original_bytes
+                                    else None
+                                )
                             }
 
                             st.session_state.bulk_pending.append(item)
@@ -1403,6 +1473,14 @@ with add_tab:
                 st.rerun()
 
 def manual_upload():
+
+    remove_manual_background = st.checkbox(
+        "remove background automatically",
+        value=True,
+        key="remove_manual_background",
+        help="isolate your clothing for a cleaner digital closet."
+    )
+
     clothing_image = st.file_uploader(
         "upload a photo of your clothing item",
         type=["jpg", "jpeg", "png"]
@@ -1556,6 +1634,23 @@ def manual_upload():
 
         if clothing_name.strip() and clothing_image is not None:
 
+            original_bytes = clothing_image.getvalue()
+            processed_bytes = original_bytes
+
+            if remove_manual_background:
+
+                with st.spinner("removing background..."):
+
+                    try:
+                        processed_bytes = remove_clothing_background(
+                            original_bytes
+                        )
+
+                    except Exception:
+                        st.warning(
+                            "background removal failed. using original photo."
+                        )
+
             item = {
                 "name": clothing_name.strip(),
                 "category": category,
@@ -1569,7 +1664,12 @@ def manual_upload():
                 "aesthetic": aesthetic,
                 "season": season,
                 "formality": formality,
-                "image": clothing_image.getvalue()
+                "image": processed_bytes,
+                "original_image": (
+                    base64.b64encode(original_bytes).decode("ascii")
+                    if processed_bytes != original_bytes
+                    else None
+                )
             }
 
             st.session_state.wardrobe.append(item)
