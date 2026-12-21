@@ -886,13 +886,30 @@ def classify_garment(image):
             ]
         )
 
-    aesthetics = list(AESTHETICS.keys())
+    aesthetic_descriptions = {
+        "Y2K": "early 2000s fashion, low-rise denim, rhinestones, baby tees, metallic details and playful graphics",
+        "Model Off-Duty": "relaxed denim, leather jackets, simple basics, oversized blazers and understated accessories",
+        "Quiet Luxury": "minimalist tailoring, neutral colours, fine knitwear, subtle detailing and luxurious fabrics",
+        "Preppy": "collared polo shirts, pleated skirts, cable knit sweaters, plaid patterns and collegiate fashion",
+        "Streetwear": "oversized graphic clothing, baggy jeans, cargo trousers, bold logos and urban sneakers",
+        "Romantic Vintage": "delicate lace, floral prints, soft pastels, bows, ruffles and vintage-inspired details",
+        "Boho Chic": "flowing fabrics, crochet, fringe, earthy colours, embroidered details and suede",
+        "Clean Girl": "minimal neutral basics, simple tank tops, matching sets, white sneakers and understated jewellery",
+        "90s Vintage": "1990s fashion, straight-leg denim, slip dresses, vintage leather and simple silhouettes",
+        "Indie Sleaze": "distressed denim, band tees, metallic details, worn leather and rebellious 2000s fashion",
+        "Alternative": "dark clothing, studs, mesh, chains, chunky boots, plaid and punk-inspired details",
+        "Business Casual": "professional blazers, tailored trousers, button-up shirts, structured bags and loafers",
+        "Old Money": "classic heritage fashion, polo shirts, linen, nautical stripes, loafers and traditional knitwear",
+        "Sporty Chic": "athletic jerseys, track jackets, sporty stripes, tennis skirts and casual athletic clothing"
+    }
+
+    aesthetics = list(aesthetic_descriptions.keys())
 
     aesthetic = classify_attribute(
         image,
         aesthetics,
         [
-            f"a fashion item in the {a} fashion aesthetic"
+            f"a fashion product in the {a} aesthetic featuring {aesthetic_descriptions[a]}"
             for a in aesthetics
         ]
     )
