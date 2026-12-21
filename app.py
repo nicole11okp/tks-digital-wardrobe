@@ -1011,6 +1011,17 @@ def generate_garment_name(colour, pattern, subtype):
 
 
 def classify_garment(image):
+    image = ImageOps.exif_transpose(image)
+    image = image.convert("RGB")
+
+    image = ImageOps.pad(
+        image,
+        (384, 384),
+        method=Image.Resampling.LANCZOS,
+        color="#FFFFFF",
+        centering=(0.5, 0.5)
+    )
+
     image = encode_garment_image(image)
     categories = [
         "Tops",
@@ -1025,15 +1036,23 @@ def classify_garment(image):
     ]
 
     descriptions = [
-        "a clothing product photo of a shirt, blouse, t-shirt, sweater or top",
-        "a clothing product photo of jeans, trousers, shorts or a separate skirt",
-        "a clothing product photo of a one-piece dress combining a bodice and skirt",
-        "a clothing product photo of a jacket, blazer or coat",
-        "a footwear product photo of sneakers, sandals, heels or boots",
-        "a fashion product photo of a handbag, purse, tote or backpack",
-        "a jewellery product photo of earrings, necklaces, rings or bracelets",
-        "a fashion product photo of a belt, scarf, hat, sunglasses or hair accessory",
-        "a clothing product photo of a coordinated matching two-piece outfit"
+        "a fashion photograph of an upper body top ending at the waist or hips, such as a tank top, camisole, blouse, crop top, t-shirt, sweater, cardigan or hoodie",
+
+        "a fashion photograph of a lower body garment beginning at the waistband, such as jeans, trousers, shorts, leggings, a mini skirt or a long skirt",
+
+        "a fashion photograph of a complete one-piece dress with a connected upper bodice and lower skirt extending from the shoulders down to the thighs, knees or ankles",
+
+        "a fashion photograph of an outer layer designed to be worn over clothing, such as a denim jacket, leather jacket, structured blazer, trench coat or winter coat",
+
+        "a fashion photograph of footwear such as sneakers, ballet flats, loafers, sandals, high heels or boots",
+
+        "a fashion photograph of a bag with handles or straps, such as a handbag, shoulder bag, tote, purse or backpack",
+
+        "a fashion photograph of jewellery such as earrings, necklaces, bracelets, rings, chains or pendants",
+
+        "a fashion photograph of a wearable accessory such as a belt, scarf, sunglasses, hat, gloves or hair accessory",
+
+        "a fashion photograph of two separate coordinated garments displayed together as a matching top and bottom set"
     ]
 
     category = classify_attribute(
