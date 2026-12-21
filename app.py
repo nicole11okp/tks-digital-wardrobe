@@ -2078,11 +2078,71 @@ with stylist_tab:
                     preferred_formality
                 )
 
-                st.markdown(f"### look 0{rank}")
-                st.write(f"aesthetic: {target_aesthetic}")
-                st.write(f"styling match: {score}%")
+                st.markdown(
+                    f"""
+                    <div style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        flex-wrap: wrap;
+                        gap: 12px;
+                        margin-top: 24px;
+                    ">
+                        <div>
+                            <div style="
+                                font-family: Georgia, serif;
+                                font-size: 32px;
+                                font-style: italic;
+                                color: #302923;
+                            ">
+                                look {rank:02d}
+                            </div>
+                            <div style="
+                                font-size: 13px;
+                                letter-spacing: 1.5px;
+                                text-transform: uppercase;
+                                color: #70635B;
+                            ">
+                                {target_aesthetic} · {occasion}
+                            </div>
+                        </div>
+                        <div style="
+                            background-color: #F0E5E5;
+                            color: #763945;
+                            padding: 8px 16px;
+                            border-radius: 30px;
+                            font-size: 14px;
+                            font-weight: 600;
+                        ">
+                            {score:.1f}% match
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
 
-                st.progress(score / 100)
+                columns = st.columns(len(outfit))
+
+                for index, item in enumerate(outfit):
+
+                    with columns[index], st.container(border=True):
+
+                        st.image(
+                            format_clothing_image(item["image"]),
+                            width="stretch"
+                        )
+
+                        st.markdown(f"**{item['name']}**")
+
+                        st.caption(
+                            " · ".join(
+                                [item["category"].lower()]
+                                + [
+                                    c.lower()
+                                    for c in item.get("colour", [])
+                                ]
+                            )
+                        )
 
                 with st.expander("why this outfit works"):
 
@@ -2094,20 +2154,6 @@ with stylist_tab:
 
                     for explanation in explanations:
                         st.write("• " + explanation)
-
-                columns = st.columns(len(outfit))
-
-                for index, item in enumerate(outfit):
-
-                    with columns[index]:
-
-                        st.image(
-                            format_clothing_image(item["image"]),
-                            width="stretch"
-                        )
-
-                        st.write(item["name"])
-                        st.caption(item["category"])
 
                 st.divider()
 
