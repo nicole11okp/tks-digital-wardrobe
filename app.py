@@ -7,7 +7,7 @@ import random
 from itertools import product
 import uuid
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 
 st.set_page_config(
     page_title="restyled.",
@@ -19,6 +19,31 @@ DATA_FILE = Path("wardrobe.json")
 IMAGE_FOLDER = Path("wardrobe_images")
 IMAGE_FOLDER.mkdir(exist_ok=True)
 
+def format_clothing_image(image_bytes):
+
+    with Image.open(BytesIO(image_bytes)) as original:
+
+        image = ImageOps.exif_transpose(original)
+        image = image.convert("RGBA")
+
+        canvas = Image.new(
+            "RGB",
+            (600, 600),
+            "#FFFFFF"
+        )
+
+        image.thumbnail(
+            (540, 540),
+            Image.Resampling.LANCZOS
+        )
+
+        x = (600 - image.width) // 2
+        y = (600 - image.height) // 2
+
+        canvas.paste(image, (x, y), image)
+
+        return canvas
+        
 AESTHETICS = {
     "Y2K": {
         "colours": ["Pink", "Silver", "Blue", "White"],
@@ -1615,7 +1640,10 @@ with closet_tab:
 
             with columns[display_index % 3]:
 
-                st.image(item["image"], width="stretch")
+                st.image(
+                    format_clothing_image(item["image"]),
+                    width="stretch"
+                )
                 st.write(item["name"])
                 st.caption(item["category"])
 
@@ -1958,7 +1986,7 @@ with stylist_tab:
                     with columns[index]:
 
                         st.image(
-                            item["image"],
+                            format_clothing_image(item["image"]),
                             width="stretch"
                         )
 
