@@ -1638,16 +1638,21 @@ with closet_tab:
             item.setdefault("id", str(uuid.uuid4()))
             item_id = item["id"]
 
-            with columns[display_index % 3]:
+            with columns[display_index % 3], st.container(border=True):
 
                 st.image(
                     format_clothing_image(item["image"]),
                     width="stretch"
                 )
-                st.write(item["name"])
-                st.caption(item["category"])
+                st.markdown(f"**{item['name']}**")
+                st.caption(
+                    " · ".join(
+                        [item["category"].lower()]
+                        + [c.lower() for c in item.get("colour", [])]
+                    )
+                )
 
-                with st.expander("edit item"):
+                with st.expander("manage item"):
 
                     with st.form(key=f"edit_{item_id}"):
 
@@ -1760,14 +1765,16 @@ with closet_tab:
                         else:
                             st.warning("please enter a name.")
 
-                if st.button(
-                    "delete",
-                    key=f"delete_{item_id}"
-                ):
+                    st.divider()
 
-                    st.session_state.wardrobe.pop(index)
-                    save_wardrobe()
-                    st.rerun()
+                    if st.button(
+                        "remove from closet",
+                        key=f"delete_{item_id}",
+                        type="secondary"
+                    ):
+                        st.session_state.wardrobe.pop(index)
+                        save_wardrobe()
+                        st.rerun()
 
 
 with stylist_tab:
