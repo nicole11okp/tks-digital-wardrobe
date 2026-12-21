@@ -1241,10 +1241,37 @@ def export_wardrobe():
 
         exported_items.append(exported_item)
 
+    exported_looks = []
+
+    item_positions = {
+        id(item): index
+        for index, item in enumerate(
+            st.session_state.wardrobe
+        )
+    }
+
+    for look in st.session_state.saved_outfits:
+
+        if all(
+            id(piece) in item_positions
+            for piece in look["items"]
+        ):
+
+            exported_looks.append({
+                "item_indices": [
+                    item_positions[id(piece)]
+                    for piece in look["items"]
+                ],
+                "aesthetic": look["aesthetic"],
+                "occasion": look["occasion"],
+                "score": look["score"]
+            })
+
     backup = {
         "app": "restyled.",
-        "version": 1,
-        "items": exported_items
+        "version": 2,
+        "items": exported_items,
+        "saved_outfits": exported_looks
     }
 
     return json.dumps(backup).encode("utf-8")
@@ -1260,7 +1287,7 @@ def import_wardrobe(uploaded_file):
     if (
         not isinstance(data, dict)
         or data.get("app") != "restyled."
-        or data.get("version") != 1
+        or data.get("version") not in (1, 2)
     ):
         raise ValueError("invalid wardrobe backup.")
 
@@ -1323,7 +1350,72 @@ def import_wardrobe(uploaded_file):
 
         restored_items.append(restored_item)
 
-    return restored_items
+    restored_looks = []
+
+    saved_looks = (
+        data.get("saved_outfits")
+        if data["version"] == 2
+        else []
+    )
+
+    if not isinstance(saved_looks, list):
+        raise ValueError("invalid saved outfits.")
+
+    seen_signatures = set()
+
+    for look in saved_looks:
+
+        if not isinstance(look, dict):
+            raise ValueError("invalid outfit.")
+
+        indices = look.get("item_indices")
+
+        if (
+            not isinstance(indices, list)
+            or not 1 <= len(indices) <= 8
+            or not all(
+                type(i) is int
+                and 0 <= i < len(restored_items)
+                for i in indices
+            )
+            or len(set(indices)) != len(indices)
+        ):
+            raise ValueError("invalid outfit items.")
+
+        if (
+            look.get("aesthetic") not in AESTHETICS
+            or look.get("occasion") not in [
+                "Casual", "School",
+                "Going Out", "Dressy"
+            ]
+            or type(look.get("score")) not in (int, float)
+            or not 0 <= look["score"] <= 100
+        ):
+            raise ValueError("invalid outfit details.")
+
+        pieces = [
+            restored_items[i] for i in indices
+        ]
+
+        signature = tuple(
+            sorted(piece["id"] for piece in pieces)
+        )
+
+        if signature in seen_signatures:
+            continue
+
+        seen_signatures.add(signature)
+
+        restored_looks.append({
+            "id": str(uuid.uuid4()),
+            "signature": signature,
+            "items": pieces,
+            "aesthetic": look["aesthetic"],
+            "occasion": look["occasion"],
+            "score": look["score"]
+        })
+
+    return restored_items, restored_looks
 
 
 if "wardrobe" not in st.session_state:
@@ -1812,7 +1904,9 @@ with closet_tab:
             ):
 
                 try:
-                    restored = import_wardrobe(backup_file)
+                    restored, restored_looks = import_wardrobe(
+                        backup_file
+                    )
 
                     if not restored:
                         raise ValueError("empty backup")
@@ -1825,13 +1919,18 @@ with closet_tab:
 
                 else:
                     st.session_state.wardrobe = restored
+                    st.session_state.saved_outfits = restored_looks
+                    st.session_state.generated_outfits = []
 
                     save_wardrobe()
 
                     st.session_state.restore_version += 1
 
                     st.session_state.closet_notice = (
-                        f"successfully restored {len(restored)} pieces!"
+                        f"successfully restored "
+                        f"{len(restored)} pieces and "
+                        f"{len(restored_looks)} saved "
+                        f"{'look' if len(restored_looks) == 1 else 'looks'}!"
                     )
 
                     st.rerun()
