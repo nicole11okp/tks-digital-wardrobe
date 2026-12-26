@@ -1169,11 +1169,110 @@ def classify_garment(image):
     
     subtypes = GARMENT_SUBTYPES[category]
 
+    subtype_descriptions = {
+        "Baby tee": "a fitted short sleeved baby tee with a small close-fitting silhouette",
+        "T-shirt": "a classic casual short sleeved t-shirt with a regular fit",
+        "Tank top": "a sleeveless fitted top with wide shoulder straps",
+        "Camisole": "a delicate sleeveless camisole with thin spaghetti straps",
+        "Blouse": "a feminine blouse with soft fabric and decorative details",
+        "Button-up shirt": "a collared shirt with buttons down the front",
+        "Corset top": "a structured corset top with visible boning and shaped seams",
+        "Halter top": "a sleeveless halter top with straps around the neck",
+        "Crop top": "a short cropped top ending above the waist",
+        "Sweater": "a knitted pullover sweater with long sleeves",
+        "Cardigan": "a knitted cardigan with an open or buttoned front",
+        "Hoodie": "a soft casual sweatshirt with a hood, zip or pullover front",
+        "Sweatshirt": "a casual crewneck sweatshirt with ribbed cuffs",
+        "Polo shirt": "a short sleeved polo shirt with a folded collar and short button placket",
+        "Bodysuit": "a fitted one-piece bodysuit with a brief-shaped bottom",
+        "Tube top": "a strapless top with a straight neckline",
+        "Vest": "a sleeveless structured vest or waistcoat",
+
+        "Straight-leg jeans": "denim jeans with parallel sides and consistent width from knee to ankle",
+        "Wide-leg jeans": "loose denim jeans with very wide legs from the hips to the hem",
+        "Skinny jeans": "tight denim jeans narrowing closely around the calves and ankles",
+        "Flared jeans": "denim jeans fitted through the thighs and knees with dramatically widening bell shaped hems",
+        "Cargo pants": "casual trousers with large utility pockets on the sides of the legs",
+        "Tailored trousers": "structured formal trousers with pressed creases and a tailored waistband",
+        "Leggings": "stretchy close-fitting athletic leggings with an elastic waistband",
+        "Sweatpants": "soft casual fleece jogging pants with an elastic or drawstring waistband",
+        "Shorts": "short trousers with two separate leg openings above the knees",
+        "Mini skirt": "a very short thigh length skirt with a short distance between waistband and hem",
+        "Midi skirt": "an elongated calf length skirt extending below the knees and above the ankles",
+        "Maxi skirt": "a very long ankle length or floor length skirt with an extended silhouette",
+
+        "Mini dress": "a short one-piece dress with a hem ending above the knees",
+        "Midi dress": "a one-piece dress extending below the knees to mid calf",
+        "Maxi dress": "a full length dress extending to the ankles or floor",
+        "Slip dress": "a silky flowing slip dress with delicate spaghetti straps",
+        "Bodycon dress": "a tight fitted dress following the body silhouette",
+        "Sundress": "a lightweight summer dress with a relaxed flowing skirt",
+        "Shirt dress": "a long buttoned dress with a shirt collar",
+        "Formal gown": "an elegant full length formal evening gown",
+
+        "Leather jacket": "a structured leather jacket with zippers or lapels",
+        "Denim jacket": "a denim jacket with metal buttons and chest pockets",
+        "Bomber jacket": "a short rounded jacket with ribbed waistband cuffs and collar",
+        "Blazer": "a structured tailored blazer with lapels and buttons",
+        "Trench coat": "a long belted coat with lapels and double breasted buttons",
+        "Puffer jacket": "a thick padded jacket with horizontal quilted sections",
+        "Wool coat": "a long structured wool winter coat with lapels",
+        "Faux fur coat": "a fluffy textured fur jacket or coat",
+
+        "Sneakers": "casual athletic shoes with laces and rubber soles",
+        "Ballet flats": "delicate low profile flat shoes with a rounded toe and open upper foot",
+        "Loafers": "structured slip-on shoes with a low heel and leather upper",
+        "Mary Janes": "closed toe shoes with a visible strap across the upper foot",
+        "Heels": "dress shoes with an elevated narrow or block heel",
+        "Sandals": "open toe footwear with visible straps and exposed feet",
+        "Ankle boots": "short boots ending just above the ankle",
+        "Knee-high boots": "tall boots with a long shaft extending towards the knee",
+        "Platform shoes": "shoes with a thick elevated sole underneath the entire foot",
+        "Slippers": "soft comfortable indoor footwear",
+
+        "Shoulder bag": "a handbag with a short strap designed to sit underneath the arm",
+        "Tote bag": "a large open rectangular bag with two parallel handles",
+        "Crossbody bag": "a compact bag with a long shoulder strap",
+        "Clutch": "a small handheld evening bag without large handles",
+        "Backpack": "a bag with two shoulder straps and multiple compartments",
+        "Handbag": "a structured purse with short carrying handles",
+        "Mini bag": "a miniature fashion purse with a very small body",
+
+        "Hoop earrings": "circular ring shaped earrings",
+        "Stud earrings": "small compact earrings sitting directly against the ear",
+        "Drop earrings": "elongated dangling earrings",
+        "Necklace": "a jewellery chain worn around the neck with or without a pendant",
+        "Choker": "a short close-fitting necklace",
+        "Bracelet": "a decorative jewellery band worn around the wrist",
+        "Ring": "a small circular jewellery band worn on a finger",
+        "Anklet": "a delicate jewellery chain worn around the ankle",
+        "Brooch": "a decorative jewellery pin attached to clothing",
+
+        "Sunglasses": "fashion eyewear with tinted lenses",
+        "Belt": "a long narrow waist strap with a buckle",
+        "Scarf": "a long rectangular or square piece of fabric worn around the neck",
+        "Headband": "a curved band worn across the top of the head",
+        "Hair clip": "a small decorative clip used to hold hair",
+        "Hat": "a wearable head covering such as a cap or beanie",
+        "Gloves": "hand coverings with separate finger sections",
+        "Tie": "a long narrow formal necktie",
+        "Tights": "thin stretchy hosiery covering both legs and feet",
+        "Socks": "knitted fabric foot coverings",
+
+        "Skirt set": "a matching two-piece outfit consisting of a top and separate skirt",
+        "Trouser set": "a coordinated matching top and full length trousers",
+        "Tracksuit": "a matching athletic jacket and jogging pants",
+        "Shorts set": "a coordinated matching top and shorts",
+        "Knit set": "a matching two-piece outfit made from knitted fabric",
+        "Loungewear set": "a matching relaxed soft casual homewear outfit"
+    }
+
     subtype = classify_attribute(
         image,
         subtypes,
         [
-            f"a fashion product photograph of {s.lower()}"
+            "a fashion product photograph of "
+            + subtype_descriptions.get(s, s.lower())
             for s in subtypes
         ]
     )
